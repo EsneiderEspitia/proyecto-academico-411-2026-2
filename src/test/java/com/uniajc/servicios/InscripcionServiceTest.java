@@ -177,6 +177,23 @@ public class InscripcionServiceTest {
         assertTrue(servicioConDao.obtenerTodasLasInscripciones().isEmpty());
     }
 
+    @Test
+    @DisplayName("Debe validar y delegar calificación rápida mediante procedimiento almacenado")
+    public void testCalificarConProcedimiento() {
+        FakeInscripcionDao fakeDao = new FakeInscripcionDao();
+        InscripcionService servicioConDao = new InscripcionService(fakeDao);
+        Inscripcion ins = new Inscripcion(1, 2);
+        servicioConDao.registrarInscripcion(ins);
+
+        assertThrows(IllegalArgumentException.class, () -> servicioConDao.calificarInscripcion(0, 4.0));
+        assertThrows(IllegalArgumentException.class, () -> servicioConDao.calificarInscripcion(1, 5.5));
+
+        servicioConDao.calificarInscripcion(1, 4.3);
+        Inscripcion actualizada = servicioConDao.buscarInscripcionPorId(1).orElseThrow();
+        assertEquals(4.3, actualizada.getFinalGrade());
+        assertEquals("APROBADO", actualizada.getStatus());
+    }
+
     private static class FakeInscripcionDao extends InscripcionDao {
         private final Map<Integer, Inscripcion> store = new LinkedHashMap<>();
         private int seq = 1;
@@ -214,6 +231,15 @@ public class InscripcionServiceTest {
         @Override
         public void eliminar(int id) {
             store.remove(id);
+        }
+
+        @Override
+        public void calificarConProcedimiento(int idInscripcion, double notaFinal) {
+            Inscripcion ins = store.get(idInscripcion);
+            if (ins != null) {
+                ins.setFinalGrade(notaFinal);
+                ins.setStatus(notaFinal >= 3.0 ? "APROBADO" : "REPROBADO");
+            }
         }
 
         private Inscripcion clonar(Inscripcion i) {

@@ -10,11 +10,13 @@ import com.uniajc.modelo.Estudiante;
 import com.uniajc.modelo.Grupo;
 import com.uniajc.modelo.Inscripcion;
 import com.uniajc.modelo.Materia;
+import com.uniajc.modelo.Usuario;
 import com.uniajc.servicios.DocenteService;
 import com.uniajc.servicios.EstudianteService;
 import com.uniajc.servicios.GrupoService;
 import com.uniajc.servicios.InscripcionService;
 import com.uniajc.servicios.MateriaService;
+import com.uniajc.servicios.UsuarioService;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -32,6 +34,7 @@ public class ControladoresTest {
         assertThrows(IllegalArgumentException.class, () -> new ControladorMateria(null));
         assertThrows(IllegalArgumentException.class, () -> new ControladorGrupo(null));
         assertThrows(IllegalArgumentException.class, () -> new ControladorInscripcion(null));
+        assertThrows(IllegalArgumentException.class, () -> new ControladorUsuario(null));
     }
 
     @Test
@@ -128,5 +131,22 @@ public class ControladoresTest {
         ControladorInscripcion ctrl = new ControladorInscripcion(service);
         assertEquals(1, ctrl.filtrarInscripciones("aprobado").size());
         assertEquals(1, ctrl.filtrarInscripciones("luis").size());
+    }
+
+    @Test
+    @DisplayName("ControladorUsuario filtra por username, rol y algoritmo")
+    public void testFiltrarUsuarios() {
+        Usuario u1 = new Usuario("admin", "Admin UNIAJC", "admin@uniajc.edu.co", "hash1", "SHA-512", "ADMIN");
+        Usuario u2 = new Usuario("doc1", "Docente Prueba", "doc1@uniajc.edu.co", "hash2", "MD5", "DOCENTE");
+
+        UsuarioService service = new UsuarioService(null) {
+            @Override
+            public List<Usuario> obtenerTodosLosUsuarios() {
+                return List.of(u1, u2);
+            }
+        };
+        ControladorUsuario ctrl = new ControladorUsuario(service);
+        assertEquals(1, ctrl.filtrarUsuarios("sha-512").size());
+        assertEquals(1, ctrl.filtrarUsuarios("docente").size());
     }
 }
