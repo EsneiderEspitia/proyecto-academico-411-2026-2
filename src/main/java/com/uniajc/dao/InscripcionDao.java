@@ -1,5 +1,6 @@
 package com.uniajc.dao;
 
+import java.sql.CallableStatement;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -61,14 +62,9 @@ public class InscripcionDao {
 
     public List<Inscripcion> obtenerTodos() {
         List<Inscripcion> lista = new ArrayList<>();
-        String sql = "SELECT i.id, i.id_estudiante, i.id_grupo, i.final_grade, i.status, i.created_at, " +
-                     "       CONCAT(e.name, ' ', e.lastname) AS nombre_estudiante, " +
-                     "       CONCAT(m.name, ' - ', g.classroom, ' (', g.schedule, ')') AS detalle_grupo " +
-                     "FROM \"practica-mvc\".inscripciones i " +
-                     "LEFT JOIN \"practica-mvc\".estudiantes e ON i.id_estudiante = e.id " +
-                     "LEFT JOIN \"practica-mvc\".grupos g ON i.id_grupo = g.id " +
-                     "LEFT JOIN \"practica-mvc\".materias m ON g.id_materia = m.id " +
-                     "ORDER BY i.id ASC";
+        String sql = "SELECT id, id_estudiante, id_grupo, final_grade, status, created_at, " +
+                     "       nombre_estudiante, detalle_grupo " +
+                     "FROM \"practica-mvc\".fn_listar_inscripciones_detalle()";
 
         try {
             Connection conn = ConexionDatabase.getConnection();
@@ -247,9 +243,26 @@ public class InscripcionDao {
         }
     }
 
+    public void calificarConProcedimiento(int idInscripcion, double notaFinal) {
+        String sql = "CALL \"practica-mvc\".sp_registrar_calificacion(?, ?)";
+        try {
+            Connection conn = ConexionDatabase.getConnection();
+            if (conn == null) {
+                throw new RuntimeException("No se pudo obtener la conexión a la base de datos.");
+            }
+            try (CallableStatement cstmt = conn.prepareCall(sql)) {
+                cstmt.setInt(1, idInscripcion);
+                cstmt.setBigDecimal(2, java.math.BigDecimal.valueOf(notaFinal));
+                cstmt.execute();
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("Error al ejecutar procedimiento de calificación: " + e.getMessage(), e);
+        }
+    }
+
     public List<Map<String, Object>> obtenerEstudiantesOpciones() {
         List<Map<String, Object>> lista = new ArrayList<>();
-        String sql = "SELECT id, name, lastname, email FROM \"practica-mvc\".estudiantes ORDER BY name ASC";
+        String sql = "SELECT id, nombre, email FROM \"practica-mvc\".fn_listar_estudiantes_combo()";
         try {
             Connection conn = ConexionDatabase.getConnection();
             if (conn == null) return lista;
@@ -258,23 +271,20 @@ public class InscripcionDao {
                 while (rs.next()) {
                     Map<String, Object> map = new HashMap<>();
                     map.put("id", rs.getInt("id"));
-                    map.put("nombre", rs.getString("name") + " " + rs.getString("lastname"));
+                    map.put("nombre", rs.getString("nombre"));
                     map.put("email", rs.getString("email"));
                     lista.add(map);
                 }
             }
         } catch (SQLException e) {
-            System.err.println("Error al cargar estudiantes para combo: " + e.getMessage());
+            throw JdbcHelper.traducirErrorSql("Error al cargar estudiantes mediante función almacenada", e);
         }
         return lista;
     }
 
     public List<Map<String, Object>> obtenerGruposOpciones() {
         List<Map<String, Object>> lista = new ArrayList<>();
-        String sql = "SELECT g.id, m.name AS materia, g.classroom, g.schedule " +
-                     "FROM \"practica-mvc\".grupos g " +
-                     "JOIN \"practica-mvc\".materias m ON g.id_materia = m.id " +
-                     "ORDER BY m.name ASC";
+        String sql = "SELECT id, descripcion FROM \"practica-mvc\".fn_listar_grupos_combo()";
         try {
             Connection conn = ConexionDatabase.getConnection();
             if (conn == null) return lista;
@@ -283,12 +293,12 @@ public class InscripcionDao {
                 while (rs.next()) {
                     Map<String, Object> map = new HashMap<>();
                     map.put("id", rs.getInt("id"));
-                    map.put("descripcion", rs.getString("materia") + " - Aula: " + rs.getString("classroom") + " (" + rs.getString("schedule") + ")");
+                    map.put("descripcion", rs.getString("descripcion"));
                     lista.add(map);
                 }
             }
         } catch (SQLException e) {
-            System.err.println("Error al cargar grupos para combo: " + e.getMessage());
+            throw JdbcHelper.traducirErrorSql("Error al cargar grupos mediante función almacenada", e);
         }
         return lista;
     }

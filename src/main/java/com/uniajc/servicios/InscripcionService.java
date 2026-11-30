@@ -77,6 +77,18 @@ public class InscripcionService {
         }
     }
 
+    public void calificarInscripcion(int idInscripcion, double notaFinal) {
+        if (idInscripcion <= 0) {
+            throw new IllegalArgumentException("El ID de la inscripción debe ser mayor a 0.");
+        }
+        if (notaFinal < 0.0 || notaFinal > 5.0) {
+            throw new IllegalArgumentException("La calificación debe estar en el rango de 0.0 a 5.0.");
+        }
+        if (inscripcionDao != null) {
+            inscripcionDao.calificarConProcedimiento(idInscripcion, notaFinal);
+        }
+    }
+
     public List<Map<String, Object>> obtenerEstudiantesDisponibles() {
         if (inscripcionDao == null) return List.of();
         return inscripcionDao.obtenerEstudiantesOpciones();

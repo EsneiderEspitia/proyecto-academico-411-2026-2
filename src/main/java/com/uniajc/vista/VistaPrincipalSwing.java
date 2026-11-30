@@ -17,24 +17,32 @@ import javax.swing.UIManager;
 import javax.swing.plaf.FontUIResource;
 
 import com.uniajc.db.ConexionDatabase;
+import com.uniajc.modelo.Usuario;
 
 /**
  * Ventana Principal / Dashboard del Sistema de Gestión Académica UNIAJC.
- * Integra la navegación modular de las 5 entidades mediante JTabbedPane.
+ * Integra la navegación modular de las entidades académicas y seguridad mediante JTabbedPane.
  */
 public class VistaPrincipalSwing extends JFrame {
 
     private static final Color COLOR_PRIMARIO = EstiloUniajc.COLOR_PRIMARIO;
     private static final Color COLOR_SECUNDARIO = EstiloUniajc.COLOR_SECUNDARIO;
 
+    private final Usuario usuarioAutenticado;
     private JTabbedPane pestañasModulos;
     private VistaEstudianteSwing vistaEstudiante;
     private VistaDocenteSwing vistaDocente;
     private VistaMateriaSwing vistaMateria;
     private VistaGrupoSwing vistaGrupo;
     private VistaInscripcionSwing vistaInscripcion;
+    private VistaUsuarioSwing vistaUsuario;
 
     public VistaPrincipalSwing() {
+        this(null);
+    }
+
+    public VistaPrincipalSwing(Usuario usuarioAutenticado) {
+        this.usuarioAutenticado = usuarioAutenticado;
         if (!EstiloUniajc.hayConexionDisponible()) {
             ConexionDatabase.getConnection();
         }
@@ -74,12 +82,14 @@ public class VistaPrincipalSwing extends JFrame {
         vistaMateria = new VistaMateriaSwing();
         vistaGrupo = new VistaGrupoSwing();
         vistaInscripcion = new VistaInscripcionSwing();
+        vistaUsuario = new VistaUsuarioSwing();
 
         pestañasModulos.addTab("👨‍🎓 Estudiantes", vistaEstudiante);
         pestañasModulos.addTab("👨‍🏫 Docentes", vistaDocente);
         pestañasModulos.addTab("📚 Materias", vistaMateria);
         pestañasModulos.addTab("👥 Grupos", vistaGrupo);
         pestañasModulos.addTab("📝 Inscripciones", vistaInscripcion);
+        pestañasModulos.addTab("🔐 Usuarios", vistaUsuario);
 
         pestañasModulos.addChangeListener(e -> refrescarPestanaActiva());
 
@@ -104,6 +114,8 @@ public class VistaPrincipalSwing extends JFrame {
             vistaGrupo.cargarGrupos();
         } else if (seleccionada == vistaInscripcion) {
             vistaInscripcion.cargarInscripciones();
+        } else if (seleccionada == vistaUsuario) {
+            vistaUsuario.cargarUsuarios();
         }
     }
 
@@ -138,7 +150,11 @@ public class VistaPrincipalSwing extends JFrame {
                 ? "🟢 Base de Datos: Supabase PostgreSQL (Conectada)"
                 : "🔴 Base de Datos: Sin conexión (verifique config.properties)";
 
-        JLabel labelEstado = new JLabel(estadoBd + "  |  Esquema: practica-mvc  |  5 Módulos MVC Activos");
+        String sesion = usuarioAutenticado != null
+                ? "  |  Usuario: " + usuarioAutenticado.getUsername() + " (" + usuarioAutenticado.getRol() + ")"
+                : "  |  Sesión: Modo Directo / Offline";
+
+        JLabel labelEstado = new JLabel(estadoBd + "  |  Esquema: practica-mvc" + sesion);
         labelEstado.setFont(new Font("Segoe UI", Font.PLAIN, 11));
         labelEstado.setForeground(Color.WHITE);
 
@@ -180,5 +196,9 @@ public class VistaPrincipalSwing extends JFrame {
 
     public VistaInscripcionSwing getVistaInscripcion() {
         return vistaInscripcion;
+    }
+
+    public VistaUsuarioSwing getVistaUsuario() {
+        return vistaUsuario;
     }
 }

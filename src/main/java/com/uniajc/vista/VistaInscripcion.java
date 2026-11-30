@@ -33,7 +33,8 @@ public class VistaInscripcion {
             System.out.println("2. Buscar inscripción por ID");
             System.out.println("3. Matricular estudiante en grupo");
             System.out.println("4. Calificar / actualizar inscripción");
-            System.out.println("5. Eliminar inscripción");
+            System.out.println("5. Calificar rápido (Procedimiento almacenado)");
+            System.out.println("6. Eliminar inscripción");
             System.out.println("0. Volver al menú principal");
             opcion = VistaConsolaHelper.leerEntero(scanner, "Seleccione una opción: ");
 
@@ -42,7 +43,8 @@ public class VistaInscripcion {
                 case 2 -> buscarPorId();
                 case 3 -> registrar();
                 case 4 -> actualizar();
-                case 5 -> eliminar();
+                case 5 -> calificarConProcedimiento();
+                case 6 -> eliminar();
                 case 0 -> System.out.println("Volviendo al menú principal...");
                 default -> System.out.println("[!] Opción inválida.");
             }
@@ -120,6 +122,21 @@ public class VistaInscripcion {
 
             controlador.actualizarInscripcion(ins);
             VistaConsolaHelper.imprimirExito("Inscripción actualizada correctamente.");
+        } catch (Exception e) {
+            VistaConsolaHelper.imprimirError(e.getMessage());
+        }
+    }
+
+    private void calificarConProcedimiento() {
+        int id = VistaConsolaHelper.leerEntero(scanner, "ID de la inscripción a calificar: ");
+        Double nota = VistaConsolaHelper.leerDoubleOpcional(scanner, "Nota Final (0.0 - 5.0): ");
+        if (nota == null) {
+            System.out.println("[!] Debe ingresar una calificación válida.");
+            return;
+        }
+        try {
+            controlador.calificarInscripcion(id, nota);
+            VistaConsolaHelper.imprimirExito("Calificación actualizada mediante procedimiento almacenado.");
         } catch (Exception e) {
             VistaConsolaHelper.imprimirError(e.getMessage());
         }
