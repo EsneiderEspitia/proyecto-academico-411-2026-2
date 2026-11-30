@@ -57,8 +57,8 @@ public class ConexionDatabase {
             // Registrar el driver de PostgreSQL
             Class.forName("org.postgresql.Driver");
 
-            // Timeout rápido para evitar bloqueos
-            DriverManager.setLoginTimeout(3);
+            // Timeout para evitar bloqueos prolongados si la red no responde
+            DriverManager.setLoginTimeout(8);
 
             connection = DriverManager.getConnection(url, user, password);
             System.out.println("Conexión exitosa a PostgreSQL.");

@@ -105,43 +105,35 @@ public class GrupoDao {
     }
 
     public List<Map<String, Object>> obtenerMateriasOpciones() {
-        List<Map<String, Object>> lista = new ArrayList<>();
-        Connection conn = JdbcHelper.getConnectionOrNull();
-        if (conn == null) {
-            return lista;
-        }
-        String sql = "SELECT id, name, credits FROM \"practica-mvc\".materias ORDER BY name ASC";
-        try (PreparedStatement pstmt = conn.prepareStatement(sql);
-             ResultSet rs = pstmt.executeQuery()) {
-            while (rs.next()) {
-                Map<String, Object> map = new HashMap<>();
-                map.put("id", rs.getInt("id"));
-                map.put("nombre", rs.getString("name") + " (" + rs.getInt("credits") + " créditos)");
-                lista.add(map);
-            }
-        } catch (SQLException e) {
-            throw JdbcHelper.traducirErrorSql("Error al cargar materias", e);
-        }
-        return lista;
+        return cargarOpcionesDesdeFuncion(
+                "SELECT id, nombre FROM \"practica-mvc\".fn_listar_materias_combo()",
+                "Error al cargar materias mediante función almacenada"
+        );
     }
 
     public List<Map<String, Object>> obtenerDocentesOpciones() {
+        return cargarOpcionesDesdeFuncion(
+                "SELECT id, nombre FROM \"practica-mvc\".fn_listar_docentes_combo()",
+                "Error al cargar docentes mediante función almacenada"
+        );
+    }
+
+    private List<Map<String, Object>> cargarOpcionesDesdeFuncion(String sql, String mensajeError) {
         List<Map<String, Object>> lista = new ArrayList<>();
         Connection conn = JdbcHelper.getConnectionOrNull();
         if (conn == null) {
             return lista;
         }
-        String sql = "SELECT id, name, specialty FROM \"practica-mvc\".docentes ORDER BY name ASC";
         try (PreparedStatement pstmt = conn.prepareStatement(sql);
              ResultSet rs = pstmt.executeQuery()) {
             while (rs.next()) {
                 Map<String, Object> map = new HashMap<>();
                 map.put("id", rs.getInt("id"));
-                map.put("nombre", rs.getString("name") + " - " + rs.getString("specialty"));
+                map.put("nombre", rs.getString("nombre"));
                 lista.add(map);
             }
         } catch (SQLException e) {
-            throw JdbcHelper.traducirErrorSql("Error al cargar docentes", e);
+            throw JdbcHelper.traducirErrorSql(mensajeError, e);
         }
         return lista;
     }

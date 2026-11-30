@@ -61,6 +61,10 @@ public class ControladorInscripcion {
         inscripcionService.eliminarInscripcion(id);
     }
 
+    public void calificarInscripcion(int idInscripcion, double notaFinal) {
+        inscripcionService.calificarInscripcion(idInscripcion, notaFinal);
+    }
+
     public List<Map<String, Object>> obtenerEstudiantesDisponibles() {
         return inscripcionService.obtenerEstudiantesDisponibles();
     }
