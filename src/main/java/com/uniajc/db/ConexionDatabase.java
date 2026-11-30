@@ -78,6 +78,19 @@ public class ConexionDatabase {
     }
 
     /**
+     * Indica si existe una conexión activa actualmente sin intentar reconectar.
+     *
+     * @return true si hay una conexión abierta; false en caso contrario.
+     */
+    public static synchronized boolean estaConectado() {
+        try {
+            return connection != null && !connection.isClosed();
+        } catch (SQLException e) {
+            return false;
+        }
+    }
+
+    /**
      * Cierra la conexión a la base de datos si está abierta.
      */
     public static synchronized void closeConnection() {
