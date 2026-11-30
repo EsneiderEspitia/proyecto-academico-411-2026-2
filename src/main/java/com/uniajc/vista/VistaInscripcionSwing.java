@@ -86,7 +86,7 @@ public class VistaInscripcionSwing extends JPanel implements ActionListener {
         JButton botonRegistrar = EstiloUniajc.crearBoton("➕ Inscribir Alumno", EstiloUniajc.COLOR_EXITO, 155);
         botonRegistrar.addActionListener(e -> mostrarDialogoRegistro(false));
 
-        JButton botonEditar = EstiloUniajc.crearBoton("✏ Calificar / Editar", EstiloUniajc.COLOR_PRIMARIO, 155);
+        JButton botonEditar = EstiloUniajc.crearBoton("✏ Editar", EstiloUniajc.COLOR_PRIMARIO, 120);
         botonEditar.addActionListener(e -> {
             if (tabla.getSelectedRow() >= 0) {
                 mostrarDialogoRegistro(true);
@@ -95,14 +95,18 @@ public class VistaInscripcionSwing extends JPanel implements ActionListener {
             }
         });
 
-        JButton botonEliminar = EstiloUniajc.crearBoton("🗑 Eliminar", EstiloUniajc.COLOR_ACENTO, 140);
+        JButton botonCalificarSp = EstiloUniajc.crearBoton("⭐ Calificar (SP)", EstiloUniajc.COLOR_ADVERTENCIA, 145);
+        botonCalificarSp.addActionListener(e -> calificarRapidoConProcedimiento());
+
+        JButton botonEliminar = EstiloUniajc.crearBoton("🗑 Eliminar", EstiloUniajc.COLOR_ACENTO, 125);
         botonEliminar.addActionListener(e -> eliminarInscripcion());
 
-        JButton botonActualizar = EstiloUniajc.crearBoton("🔄 Refrescar", EstiloUniajc.COLOR_NEUTRO, 140);
+        JButton botonActualizar = EstiloUniajc.crearBoton("🔄 Refrescar", EstiloUniajc.COLOR_NEUTRO, 125);
         botonActualizar.addActionListener(e -> cargarInscripciones());
 
         panel.add(botonRegistrar);
         panel.add(botonEditar);
+        panel.add(botonCalificarSp);
         panel.add(botonEliminar);
         panel.add(botonActualizar);
 
@@ -289,6 +293,32 @@ public class VistaInscripcionSwing extends JPanel implements ActionListener {
             EstiloUniajc.mostrarAdvertencia(dialogoFormulario, ex.getMessage());
         } catch (Exception ex) {
             EstiloUniajc.mostrarError(dialogoFormulario, "Error al guardar: " + ex.getMessage());
+        }
+    }
+
+    private void calificarRapidoConProcedimiento() {
+        if (tabla.getSelectedRow() < 0) {
+            EstiloUniajc.mostrarAdvertencia(this, "Seleccione una inscripción para calificar.");
+            return;
+        }
+        int id = (int) modeloTabla.getValueAt(tabla.getSelectedRow(), 0);
+        String input = JOptionPane.showInputDialog(this,
+                "Ingrese la nota final (0.0 - 5.0) para ejecutar sp_registrar_calificacion:",
+                "Calificar Inscripción #" + id, JOptionPane.QUESTION_MESSAGE);
+        if (input == null || input.trim().isEmpty()) {
+            return;
+        }
+        try {
+            double nota = Double.parseDouble(input.trim().replace(",", "."));
+            controlador.calificarInscripcion(id, nota);
+            EstiloUniajc.mostrarExito(this, "Calificación registrada mediante procedimiento almacenado.");
+            cargarInscripciones();
+        } catch (NumberFormatException ex) {
+            EstiloUniajc.mostrarAdvertencia(this, "La calificación debe ser un valor numérico (ej: 4.2).");
+        } catch (IllegalArgumentException ex) {
+            EstiloUniajc.mostrarAdvertencia(this, ex.getMessage());
+        } catch (Exception ex) {
+            EstiloUniajc.mostrarError(this, "Error al calificar: " + ex.getMessage());
         }
     }
 

@@ -6,6 +6,7 @@ import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 
 import com.uniajc.db.ConexionDatabase;
+import com.uniajc.vista.VistaLoginSwing;
 import com.uniajc.vista.VistaPrincipalConsola;
 import com.uniajc.vista.VistaPrincipalSwing;
 
@@ -40,8 +41,14 @@ public class Main {
         }
 
         SwingUtilities.invokeLater(() -> {
-            VistaPrincipalSwing ventana = new VistaPrincipalSwing();
-            ventana.setVisible(true);
+            VistaLoginSwing login = new VistaLoginSwing();
+            login.setVisible(true);
+            if (login.isAccesoPermitido()) {
+                VistaPrincipalSwing ventana = new VistaPrincipalSwing(login.getUsuarioAutenticado());
+                ventana.setVisible(true);
+            } else {
+                ConexionDatabase.closeConnection();
+            }
         });
     }
 }

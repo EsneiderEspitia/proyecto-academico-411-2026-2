@@ -15,6 +15,7 @@ public class VistaPrincipalConsola {
     private final VistaMateria vistaMateria;
     private final VistaGrupo vistaGrupo;
     private final VistaInscripcion vistaInscripcion;
+    private final VistaUsuario vistaUsuario;
 
     public VistaPrincipalConsola() {
         this(new Scanner(System.in));
@@ -27,6 +28,7 @@ public class VistaPrincipalConsola {
         this.vistaMateria = new VistaMateria(scanner);
         this.vistaGrupo = new VistaGrupo(scanner);
         this.vistaInscripcion = new VistaInscripcion(scanner);
+        this.vistaUsuario = new VistaUsuario(scanner);
     }
 
     public void iniciar() {
@@ -38,6 +40,7 @@ public class VistaPrincipalConsola {
             System.out.println("3. Gestión de Materias");
             System.out.println("4. Gestión de Grupos");
             System.out.println("5. Gestión de Inscripciones y Calificaciones");
+            System.out.println("6. Gestión de Usuarios y Seguridad (SHA-512 / MD5)");
             System.out.println("0. Salir");
             opcion = VistaConsolaHelper.leerEntero(scanner, "Seleccione un módulo: ");
 
@@ -47,6 +50,7 @@ public class VistaPrincipalConsola {
                 case 3 -> vistaMateria.mostrarMenu();
                 case 4 -> vistaGrupo.mostrarMenu();
                 case 5 -> vistaInscripcion.mostrarMenu();
+                case 6 -> vistaUsuario.mostrarMenu();
                 case 0 -> {
                     ConexionDatabase.closeConnection();
                     System.out.println("Saliendo del Sistema de Gestión Académica UNIAJC.");
