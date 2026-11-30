@@ -6,7 +6,6 @@ import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
-import java.awt.GridBagLayout;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
@@ -14,9 +13,10 @@ import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTabbedPane;
-import javax.swing.SwingConstants;
 import javax.swing.UIManager;
 import javax.swing.plaf.FontUIResource;
+
+import com.uniajc.db.ConexionDatabase;
 
 /**
  * Ventana Principal / Dashboard del Sistema de Gestión Académica UNIAJC.
@@ -24,14 +24,20 @@ import javax.swing.plaf.FontUIResource;
  */
 public class VistaPrincipalSwing extends JFrame {
 
-    private static final Color COLOR_PRIMARIO = new Color(41, 128, 185);
-    private static final Color COLOR_SECUNDARIO = new Color(236, 240, 241);
-    private static final Color COLOR_TEXTO = new Color(44, 62, 80);
+    private static final Color COLOR_PRIMARIO = EstiloUniajc.COLOR_PRIMARIO;
+    private static final Color COLOR_SECUNDARIO = EstiloUniajc.COLOR_SECUNDARIO;
 
     private JTabbedPane pestañasModulos;
+    private VistaEstudianteSwing vistaEstudiante;
+    private VistaDocenteSwing vistaDocente;
+    private VistaMateriaSwing vistaMateria;
+    private VistaGrupoSwing vistaGrupo;
     private VistaInscripcionSwing vistaInscripcion;
 
     public VistaPrincipalSwing() {
+        if (!EstiloUniajc.hayConexionDisponible()) {
+            ConexionDatabase.getConnection();
+        }
         configurarLookAndFeel();
         initComponents();
     }
@@ -42,69 +48,63 @@ public class VistaPrincipalSwing extends JFrame {
             UIManager.put("Button.font", new FontUIResource("Segoe UI", Font.BOLD, 12));
             UIManager.put("Table.font", new FontUIResource("Segoe UI", Font.PLAIN, 12));
             UIManager.put("TabbedPane.font", new FontUIResource("Segoe UI", Font.BOLD, 13));
-        } catch (Exception ignored) {}
+        } catch (Exception ignored) {
+        }
     }
 
     private void initComponents() {
         setTitle("Sistema de Gestión Académica UNIAJC - Práctica 411");
-        setSize(1000, 700);
-        setMinimumSize(new Dimension(850, 600));
+        setSize(1020, 720);
+        setMinimumSize(new Dimension(880, 620));
         setLocationRelativeTo(null);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
 
         JPanel panelContenedor = new JPanel(new BorderLayout());
         panelContenedor.setBackground(COLOR_SECUNDARIO);
 
-        // 1. Encabezado Institucional
         panelContenedor.add(crearEncabezado(), BorderLayout.NORTH);
 
-        // 2. Pestañas de Módulos (JTabbedPane)
         pestañasModulos = new JTabbedPane();
         pestañasModulos.setFont(new Font("Segoe UI", Font.BOLD, 13));
         pestañasModulos.setBackground(Color.WHITE);
         pestañasModulos.setForeground(COLOR_PRIMARIO);
 
-        // Módulo 1: Estudiantes (Asignado a Persona 1)
-        pestañasModulos.addTab("👨‍🎓 Estudiantes", crearPanelPlaceholder(
-                "Módulo de Estudiantes",
-                "Gestión de Alumnos, datos personales y correos institucionales.",
-                "Persona 1 (En desarrollo colaborativo)"
-        ));
-
-        // Módulo 2: Docentes (Asignado a Persona 2)
-        pestañasModulos.addTab("👨‍🏫 Docentes", crearPanelPlaceholder(
-                "Módulo de Docentes",
-                "Gestión de Profesores y Áreas de Especialidad.",
-                "Persona 2 (En desarrollo colaborativo)"
-        ));
-
-        // Módulo 3: Materias (Asignado a Persona 2)
-        pestañasModulos.addTab("📚 Materias", crearPanelPlaceholder(
-                "Módulo de Materias",
-                "Catálogo de Asignaturas y Créditos Académicos (1 a 10).",
-                "Persona 2 (En desarrollo colaborativo)"
-        ));
-
-        // Módulo 4: Grupos (Asignado a Persona 3)
-        pestañasModulos.addTab("👥 Grupos", crearPanelPlaceholder(
-                "Módulo de Grupos",
-                "Oferta Académica articulada entre Materia, Docente, Aula y Horario.",
-                "Persona 3 (En desarrollo colaborativo)"
-        ));
-
-        // Módulo 5: Inscripciones (Desarrollado 100% por Persona 4 - Esneider Espitia)
+        vistaEstudiante = new VistaEstudianteSwing();
+        vistaDocente = new VistaDocenteSwing();
+        vistaMateria = new VistaMateriaSwing();
+        vistaGrupo = new VistaGrupoSwing();
         vistaInscripcion = new VistaInscripcionSwing();
+
+        pestañasModulos.addTab("👨‍🎓 Estudiantes", vistaEstudiante);
+        pestañasModulos.addTab("👨‍🏫 Docentes", vistaDocente);
+        pestañasModulos.addTab("📚 Materias", vistaMateria);
+        pestañasModulos.addTab("👥 Grupos", vistaGrupo);
         pestañasModulos.addTab("📝 Inscripciones", vistaInscripcion);
 
-        // Seleccionar por defecto la pestaña de Inscripciones para pruebas inmediatas
-        pestañasModulos.setSelectedComponent(vistaInscripcion);
+        pestañasModulos.addChangeListener(e -> refrescarPestanaActiva());
 
         panelContenedor.add(pestañasModulos, BorderLayout.CENTER);
-
-        // 3. Barra de Estado
         panelContenedor.add(crearBarraEstado(), BorderLayout.SOUTH);
 
         setContentPane(panelContenedor);
+    }
+
+    private void refrescarPestanaActiva() {
+        if (!EstiloUniajc.hayConexionDisponible()) {
+            return;
+        }
+        Component seleccionada = pestañasModulos.getSelectedComponent();
+        if (seleccionada == vistaEstudiante) {
+            vistaEstudiante.cargarEstudiantes();
+        } else if (seleccionada == vistaDocente) {
+            vistaDocente.cargarDocentes();
+        } else if (seleccionada == vistaMateria) {
+            vistaMateria.cargarMaterias();
+        } else if (seleccionada == vistaGrupo) {
+            vistaGrupo.cargarGrupos();
+        } else if (seleccionada == vistaInscripcion) {
+            vistaInscripcion.cargarInscripciones();
+        }
     }
 
     private JPanel crearEncabezado() {
@@ -118,7 +118,7 @@ public class VistaPrincipalSwing extends JFrame {
         labelInstitucion.setForeground(Color.WHITE);
         labelInstitucion.setAlignmentX(Component.CENTER_ALIGNMENT);
 
-        JLabel labelSubtitulo = new JLabel("Sistema de Gestión Académica - Práctica MVC + PostgreSQL (PA411)");
+        JLabel labelSubtitulo = new JLabel("Sistema de Gestión Académica - Arquitectura MVC + PostgreSQL (PA411)");
         labelSubtitulo.setFont(new Font("Segoe UI", Font.PLAIN, 13));
         labelSubtitulo.setForeground(new Color(236, 240, 241));
         labelSubtitulo.setAlignmentX(Component.CENTER_ALIGNMENT);
@@ -134,7 +134,11 @@ public class VistaPrincipalSwing extends JFrame {
         JPanel barra = new JPanel(new FlowLayout(FlowLayout.LEFT, 15, 8));
         barra.setBackground(new Color(52, 73, 94));
 
-        JLabel labelEstado = new JLabel("🟢 Base de Datos: Supabase PostgreSQL (Activa)  |  Esquema: practica-mvc  |  Rama: Espitia (Persona 4)");
+        String estadoBd = EstiloUniajc.hayConexionDisponible()
+                ? "🟢 Base de Datos: Supabase PostgreSQL (Conectada)"
+                : "🔴 Base de Datos: Sin conexión (verifique config.properties)";
+
+        JLabel labelEstado = new JLabel(estadoBd + "  |  Esquema: practica-mvc  |  5 Módulos MVC Activos");
         labelEstado.setFont(new Font("Segoe UI", Font.PLAIN, 11));
         labelEstado.setForeground(Color.WHITE);
 
@@ -142,44 +146,6 @@ public class VistaPrincipalSwing extends JFrame {
         return barra;
     }
 
-    private JPanel crearPanelPlaceholder(String titulo, String descripcion, String responsable) {
-        JPanel panel = new JPanel(new GridBagLayout());
-        panel.setBackground(COLOR_SECUNDARIO);
-
-        JPanel tarjeta = new JPanel();
-        tarjeta.setLayout(new BoxLayout(tarjeta, BoxLayout.Y_AXIS));
-        tarjeta.setBackground(Color.WHITE);
-        tarjeta.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(new Color(189, 195, 199), 1),
-                BorderFactory.createEmptyBorder(30, 40, 30, 40)
-        ));
-
-        JLabel lblTitulo = new JLabel(titulo, SwingConstants.CENTER);
-        lblTitulo.setFont(new Font("Segoe UI", Font.BOLD, 18));
-        lblTitulo.setForeground(COLOR_PRIMARIO);
-        lblTitulo.setAlignmentX(Component.CENTER_ALIGNMENT);
-
-        JLabel lblDesc = new JLabel(descripcion, SwingConstants.CENTER);
-        lblDesc.setFont(new Font("Segoe UI", Font.PLAIN, 13));
-        lblDesc.setForeground(COLOR_TEXTO);
-        lblDesc.setAlignmentX(Component.CENTER_ALIGNMENT);
-
-        JLabel lblResp = new JLabel("Asignado a: " + responsable, SwingConstants.CENTER);
-        lblResp.setFont(new Font("Segoe UI", Font.ITALIC, 12));
-        lblResp.setForeground(new Color(127, 140, 141));
-        lblResp.setAlignmentX(Component.CENTER_ALIGNMENT);
-
-        tarjeta.add(lblTitulo);
-        tarjeta.add(Box.createVerticalStrut(10));
-        tarjeta.add(lblDesc);
-        tarjeta.add(Box.createVerticalStrut(15));
-        tarjeta.add(lblResp);
-
-        panel.add(tarjeta);
-        return panel;
-    }
-
-    // Métodos para permitir que los compañeros conecten sus vistas al hacer merge
     public void setPanelEstudiantes(JPanel panel) {
         pestañasModulos.setComponentAt(0, panel);
     }
@@ -196,8 +162,23 @@ public class VistaPrincipalSwing extends JFrame {
         pestañasModulos.setComponentAt(3, panel);
     }
 
+    public VistaEstudianteSwing getVistaEstudiante() {
+        return vistaEstudiante;
+    }
+
+    public VistaDocenteSwing getVistaDocente() {
+        return vistaDocente;
+    }
+
+    public VistaMateriaSwing getVistaMateria() {
+        return vistaMateria;
+    }
+
+    public VistaGrupoSwing getVistaGrupo() {
+        return vistaGrupo;
+    }
+
     public VistaInscripcionSwing getVistaInscripcion() {
         return vistaInscripcion;
     }
 }
-

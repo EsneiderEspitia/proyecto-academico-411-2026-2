@@ -1,13 +1,17 @@
 package com.uniajc;
 
+import java.awt.GraphicsEnvironment;
+import java.util.Arrays;
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 
 import com.uniajc.db.ConexionDatabase;
+import com.uniajc.vista.VistaPrincipalConsola;
 import com.uniajc.vista.VistaPrincipalSwing;
 
 /**
  * Punto de entrada principal para la aplicación del Sistema de Gestión Académica UNIAJC.
+ * Inicia la interfaz gráfica Swing por defecto, o la interfaz de consola Scanner con --consola.
  */
 public class Main {
 
@@ -17,16 +21,24 @@ public class Main {
         System.out.println("  Arquitectura MVC + Base de Datos PostgreSQL    ");
         System.out.println("==================================================");
 
-        // Probar conexión a base de datos al inicio
         System.out.println("Verificando conexión con PostgreSQL (Supabase)...");
         ConexionDatabase.getConnection();
 
-        // Configurar Look & Feel del sistema operativo
+        boolean modoConsola = Arrays.stream(args)
+                .anyMatch(arg -> "--consola".equalsIgnoreCase(arg) || "--cli".equalsIgnoreCase(arg));
+
+        if (modoConsola || GraphicsEnvironment.isHeadless()) {
+            new VistaPrincipalConsola().iniciar();
+            return;
+        }
+
+        Runtime.getRuntime().addShutdownHook(new Thread(ConexionDatabase::closeConnection));
+
         try {
             UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
-        } catch (Exception ignored) {}
+        } catch (Exception ignored) {
+        }
 
-        // Iniciar la interfaz gráfica Swing en el Event Dispatch Thread (EDT)
         SwingUtilities.invokeLater(() -> {
             VistaPrincipalSwing ventana = new VistaPrincipalSwing();
             ventana.setVisible(true);
