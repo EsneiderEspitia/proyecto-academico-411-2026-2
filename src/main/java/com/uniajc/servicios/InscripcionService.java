@@ -138,17 +138,14 @@ public class InscripcionService {
 
         // Validar duplicidad contra BD si el DAO tiene conexión activa
         if (inscripcionDao != null) {
-            try {
-                Optional<Inscripcion> duplicada = inscripcionDao.buscarPorEstudianteYGrupo(
-                        inscripcion.getIdEstudiante(), inscripcion.getIdGrupo());
+            Optional<Inscripcion> duplicada = ValidacionHelper.consultarSinFalloDeConexion(
+                    () -> inscripcionDao.buscarPorEstudianteYGrupo(
+                            inscripcion.getIdEstudiante(), inscripcion.getIdGrupo()));
 
-                if (duplicada.isPresent()) {
-                    if (!esEdicion || duplicada.get().getId() != inscripcion.getId()) {
-                        throw new IllegalArgumentException("El estudiante ya se encuentra inscrito en este grupo.");
-                    }
+            if (duplicada.isPresent()) {
+                if (!esEdicion || duplicada.get().getId() != inscripcion.getId()) {
+                    throw new IllegalArgumentException("El estudiante ya se encuentra inscrito en este grupo.");
                 }
-            } catch (Exception ignored) {
-                // Si la BD no está disponible en entorno de tests unitarios, no bloquear validación de formato
             }
         }
     }
