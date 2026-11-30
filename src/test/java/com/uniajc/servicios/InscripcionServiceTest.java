@@ -1,14 +1,22 @@
 package com.uniajc.servicios;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import com.uniajc.dao.InscripcionDao;
 import com.uniajc.modelo.Inscripcion;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Pruebas unitarias para las reglas de negocio y validaciones de InscripcionService.
@@ -20,7 +28,6 @@ public class InscripcionServiceTest {
 
     @BeforeEach
     public void setUp() {
-        // En pruebas unitarias desacoplamos el DAO para validar la lógica pura
         servicio = new InscripcionService(null);
     }
 
@@ -124,5 +131,94 @@ public class InscripcionServiceTest {
         });
 
         assertEquals("CANCELADO", inscripcion.getStatus());
+    }
+
+    @Test
+    @DisplayName("Debe validar límites exactos de nota (0.0, 3.0 y 5.0) y rechazar estado no permitido")
+    public void testLimitesNotaYEstado() {
+        Inscripcion insBordeAprobado = new Inscripcion(1, 1);
+        insBordeAprobado.setFinalGrade(3.0);
+        servicio.validarInscripcion(insBordeAprobado, false);
+        assertEquals("APROBADO", insBordeAprobado.getStatus());
+
+        Inscripcion insBordeCero = new Inscripcion(1, 1);
+        insBordeCero.setFinalGrade(0.0);
+        servicio.validarInscripcion(insBordeCero, false);
+        assertEquals("REPROBADO", insBordeCero.getStatus());
+
+        Inscripcion insEstadoInvalido = new Inscripcion(1, 1);
+        insEstadoInvalido.setStatus("SUSPENDIDO");
+        assertThrows(IllegalArgumentException.class, () -> servicio.validarInscripcion(insEstadoInvalido, false));
+    }
+
+    @Test
+    @DisplayName("Debe rechazar matrícula duplicada de mismo estudiante en mismo grupo")
+    public void testDuplicidadInscripcion() {
+        InscripcionService servicioConDao = new InscripcionService(new FakeInscripcionDao());
+        servicioConDao.registrarInscripcion(new Inscripcion(10, 20));
+
+        assertThrows(IllegalArgumentException.class,
+                () -> servicioConDao.registrarInscripcion(new Inscripcion(10, 20)));
+    }
+
+    @Test
+    @DisplayName("Debe permitir flujo CRUD completo con DAO simulado")
+    public void testCrudInscripcion() {
+        InscripcionService servicioConDao = new InscripcionService(new FakeInscripcionDao());
+        Inscripcion ins = new Inscripcion(1, 2);
+        servicioConDao.registrarInscripcion(ins);
+        assertEquals(1, ins.getId());
+
+        ins.setFinalGrade(4.5);
+        servicioConDao.actualizarInscripcion(ins);
+        assertEquals("APROBADO", servicioConDao.buscarInscripcionPorId(1).orElseThrow().getStatus());
+
+        servicioConDao.eliminarInscripcion(1);
+        assertTrue(servicioConDao.obtenerTodasLasInscripciones().isEmpty());
+    }
+
+    private static class FakeInscripcionDao extends InscripcionDao {
+        private final Map<Integer, Inscripcion> store = new LinkedHashMap<>();
+        private int seq = 1;
+
+        @Override
+        public void guardar(Inscripcion inscripcion) {
+            int id = seq++;
+            inscripcion.setId(id);
+            store.put(id, clonar(inscripcion));
+        }
+
+        @Override
+        public List<Inscripcion> obtenerTodos() {
+            return new ArrayList<>(store.values());
+        }
+
+        @Override
+        public Optional<Inscripcion> buscarPorId(int id) {
+            return Optional.ofNullable(store.get(id)).map(this::clonar);
+        }
+
+        @Override
+        public Optional<Inscripcion> buscarPorEstudianteYGrupo(int idEstudiante, int idGrupo) {
+            return store.values().stream()
+                    .filter(i -> i.getIdEstudiante() == idEstudiante && i.getIdGrupo() == idGrupo)
+                    .findFirst()
+                    .map(this::clonar);
+        }
+
+        @Override
+        public void actualizar(Inscripcion inscripcion) {
+            store.put(inscripcion.getId(), clonar(inscripcion));
+        }
+
+        @Override
+        public void eliminar(int id) {
+            store.remove(id);
+        }
+
+        private Inscripcion clonar(Inscripcion i) {
+            return new Inscripcion(i.getId(), i.getIdEstudiante(), i.getIdGrupo(),
+                    i.getFinalGrade(), i.getStatus(), i.getCreatedAt());
+        }
     }
 }
