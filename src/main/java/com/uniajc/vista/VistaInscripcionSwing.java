@@ -2,13 +2,9 @@ package com.uniajc.vista;
 
 import java.awt.BorderLayout;
 import java.awt.Color;
-import java.awt.Dimension;
 import java.awt.FlowLayout;
-import java.awt.Font;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
-import java.awt.Insets;
-import java.awt.Window;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.util.List;
@@ -17,159 +13,92 @@ import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JDialog;
-import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
-import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.JTextField;
-import javax.swing.ListSelectionModel;
-import javax.swing.SwingUtilities;
 import javax.swing.table.DefaultTableModel;
 
+import com.uniajc.controlador.ControladorInscripcion;
 import com.uniajc.modelo.Inscripcion;
 import com.uniajc.servicios.InscripcionService;
+import com.uniajc.vista.EstiloUniajc.ComboItem;
 
 /**
  * Vista interactiva Swing para la gestión académica de Inscripciones y Calificaciones.
- * Sigue la guía de diseño institucional de la UNIAJC.
+ * Sigue la guía de diseño institucional de la UNIAJC y delega en ControladorInscripcion.
  */
 public class VistaInscripcionSwing extends JPanel implements ActionListener {
-
-    private static final Color COLOR_PRIMARIO = new Color(41, 128, 185);
-    private static final Color COLOR_SECUNDARIO = new Color(236, 240, 241);
-    private static final Color COLOR_ACENTO = new Color(231, 76, 60);
-    private static final Color COLOR_EXITO = new Color(39, 174, 96);
-    private static final Color COLOR_TEXTO = new Color(44, 62, 80);
 
     private static final String[] COLUMNAS = {
             "ID", "ID Estudiante", "Estudiante", "ID Grupo", "Grupo / Materia", "Nota Final", "Estado"
     };
 
-    private final InscripcionService inscripcionService;
+    private final ControladorInscripcion controlador;
 
     private JTable tabla;
     private DefaultTableModel modeloTabla;
     private JTextField textoBusqueda;
-    private JButton botonBuscar;
-    private JButton botonRegistrar;
-    private JButton botonEditar;
-    private JButton botonEliminar;
-    private JButton botonActualizar;
 
-    // Componentes del modal
     private JDialog dialogoFormulario;
     private JComboBox<ComboItem> comboEstudiantes;
     private JComboBox<ComboItem> comboGrupos;
     private JTextField campoNotaFinal;
     private JComboBox<String> comboEstado;
-    private JButton botonGuardar;
     private boolean modoEdicion;
     private Inscripcion inscripcionSeleccionada;
 
     public VistaInscripcionSwing() {
-        this.inscripcionService = new InscripcionService();
-        initComponents();
-        cargarInscripciones();
+        this(new ControladorInscripcion());
     }
 
     public VistaInscripcionSwing(InscripcionService inscripcionService) {
-        this.inscripcionService = inscripcionService;
+        this(new ControladorInscripcion(inscripcionService));
+    }
+
+    public VistaInscripcionSwing(ControladorInscripcion controlador) {
+        this.controlador = controlador;
         initComponents();
-        cargarInscripciones();
+        cargarInicialSilencioso();
     }
 
     private void initComponents() {
         setLayout(new BorderLayout(10, 10));
-        setBackground(COLOR_SECUNDARIO);
+        setBackground(EstiloUniajc.COLOR_SECUNDARIO);
         setBorder(BorderFactory.createEmptyBorder(15, 15, 15, 15));
 
-        add(crearPanelBusqueda(), BorderLayout.NORTH);
-        add(crearPanelTabla(), BorderLayout.CENTER);
-        add(crearPanelBotones(), BorderLayout.SOUTH);
-    }
-
-    private JPanel crearPanelBusqueda() {
-        JPanel panel = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 10));
-        panel.setBackground(COLOR_SECUNDARIO);
-
-        JLabel labelTitulo = new JLabel("📝 Gestión de Inscripciones y Calificaciones");
-        labelTitulo.setFont(new Font("Segoe UI", Font.BOLD, 15));
-        labelTitulo.setForeground(COLOR_PRIMARIO);
-
-        JLabel labelBusqueda = new JLabel("Filtrar:");
-        labelBusqueda.setFont(new Font("Segoe UI", Font.BOLD, 13));
-        labelBusqueda.setForeground(COLOR_TEXTO);
-
         textoBusqueda = new JTextField(22);
-        textoBusqueda.setFont(new Font("Segoe UI", Font.PLAIN, 13));
-        textoBusqueda.setPreferredSize(new Dimension(200, 32));
+        add(EstiloUniajc.crearPanelBusqueda(
+                "📝 Gestión de Inscripciones y Calificaciones", textoBusqueda, this::buscarInscripciones),
+                BorderLayout.NORTH);
 
-        botonBuscar = crearBoton("Buscar", COLOR_PRIMARIO);
-        botonBuscar.addActionListener(e -> buscarInscripciones());
-
-        panel.add(labelTitulo);
-        panel.add(new JLabel("   |   "));
-        panel.add(labelBusqueda);
-        panel.add(textoBusqueda);
-        panel.add(botonBuscar);
-
-        return panel;
-    }
-
-    private JPanel crearPanelTabla() {
-        JPanel panel = new JPanel(new BorderLayout());
-        panel.setBackground(COLOR_SECUNDARIO);
-
-        modeloTabla = new DefaultTableModel(COLUMNAS, 0) {
-            @Override
-            public boolean isCellEditable(int row, int column) {
-                return false;
-            }
-        };
-
-        tabla = new JTable(modeloTabla);
-        tabla.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-        tabla.setRowHeight(28);
-        tabla.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        tabla.setGridColor(new Color(189, 195, 199));
-        tabla.setBackground(Color.WHITE);
-        tabla.setSelectionBackground(new Color(174, 214, 241));
-        tabla.setSelectionForeground(COLOR_TEXTO);
-
-        tabla.getTableHeader().setFont(new Font("Segoe UI", Font.BOLD, 13));
-        tabla.getTableHeader().setBackground(COLOR_PRIMARIO);
-        tabla.getTableHeader().setForeground(Color.WHITE);
-
-        JScrollPane scrollPane = new JScrollPane(tabla);
-        scrollPane.setBorder(BorderFactory.createLineBorder(COLOR_PRIMARIO, 2));
-        scrollPane.setPreferredSize(new Dimension(800, 380));
-
-        panel.add(scrollPane, BorderLayout.CENTER);
-        return panel;
+        modeloTabla = EstiloUniajc.crearModeloSoloLectura(COLUMNAS);
+        tabla = EstiloUniajc.crearTablaEstilizada(modeloTabla);
+        add(EstiloUniajc.crearContenedorTabla(tabla), BorderLayout.CENTER);
+        add(crearPanelBotones(), BorderLayout.SOUTH);
     }
 
     private JPanel crearPanelBotones() {
         JPanel panel = new JPanel(new FlowLayout(FlowLayout.CENTER, 15, 15));
-        panel.setBackground(COLOR_SECUNDARIO);
+        panel.setBackground(EstiloUniajc.COLOR_SECUNDARIO);
 
-        botonRegistrar = crearBoton("➕ Inscribir Alumno", COLOR_EXITO);
+        JButton botonRegistrar = EstiloUniajc.crearBoton("➕ Inscribir Alumno", EstiloUniajc.COLOR_EXITO, 155);
         botonRegistrar.addActionListener(e -> mostrarDialogoRegistro(false));
 
-        botonEditar = crearBoton("✏ Calificar / Editar", COLOR_PRIMARIO);
+        JButton botonEditar = EstiloUniajc.crearBoton("✏ Calificar / Editar", EstiloUniajc.COLOR_PRIMARIO, 155);
         botonEditar.addActionListener(e -> {
             if (tabla.getSelectedRow() >= 0) {
                 mostrarDialogoRegistro(true);
             } else {
-                JOptionPane.showMessageDialog(this, "Seleccione una inscripción de la tabla.", "Atención", JOptionPane.WARNING_MESSAGE);
+                EstiloUniajc.mostrarAdvertencia(this, "Seleccione una inscripción de la tabla.");
             }
         });
 
-        botonEliminar = crearBoton("🗑 Eliminar", COLOR_ACENTO);
+        JButton botonEliminar = EstiloUniajc.crearBoton("🗑 Eliminar", EstiloUniajc.COLOR_ACENTO, 140);
         botonEliminar.addActionListener(e -> eliminarInscripcion());
 
-        botonActualizar = crearBoton("🔄 Refrescar", new Color(149, 165, 166));
+        JButton botonActualizar = EstiloUniajc.crearBoton("🔄 Refrescar", EstiloUniajc.COLOR_NEUTRO, 140);
         botonActualizar.addActionListener(e -> cargarInscripciones());
 
         panel.add(botonRegistrar);
@@ -180,75 +109,45 @@ public class VistaInscripcionSwing extends JPanel implements ActionListener {
         return panel;
     }
 
-    private JButton crearBoton(String texto, Color color) {
-        JButton boton = new JButton(texto);
-        boton.setFont(new Font("Segoe UI", Font.BOLD, 12));
-        boton.setBackground(color);
-        boton.setForeground(Color.WHITE);
-        boton.setFocusPainted(false);
-        boton.setBorderPainted(false);
-        boton.setOpaque(true);
-        boton.setPreferredSize(new Dimension(150, 35));
-        return boton;
+    private void cargarInicialSilencioso() {
+        if (EstiloUniajc.hayConexionDisponible()) {
+            try {
+                poblarTabla(controlador.listarInscripciones());
+            } catch (Exception ignored) {
+                modeloTabla.setRowCount(0);
+            }
+        }
     }
 
     public void cargarInscripciones() {
-        modeloTabla.setRowCount(0);
         try {
-            List<Inscripcion> lista = inscripcionService.obtenerTodasLasInscripciones();
-            for (Inscripcion ins : lista) {
-                String notaStr = (ins.getFinalGrade() != null) ? String.format("%.2f", ins.getFinalGrade()) : "Sin Calificar";
-                modeloTabla.addRow(new Object[]{
-                        ins.getId(),
-                        ins.getIdEstudiante(),
-                        (ins.getNombreEstudiante() != null) ? ins.getNombreEstudiante() : "Estudiante #" + ins.getIdEstudiante(),
-                        ins.getIdGrupo(),
-                        (ins.getDetalleGrupo() != null) ? ins.getDetalleGrupo() : "Grupo #" + ins.getIdGrupo(),
-                        notaStr,
-                        ins.getStatus()
-                });
-            }
+            poblarTabla(controlador.listarInscripciones());
         } catch (Exception ex) {
-            JOptionPane.showMessageDialog(this, "Error al cargar inscripciones: " + ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+            EstiloUniajc.mostrarError(this, "Error al cargar inscripciones: " + ex.getMessage());
         }
     }
 
     private void buscarInscripciones() {
-        modeloTabla.setRowCount(0);
-        String busqueda = textoBusqueda.getText().trim().toLowerCase();
-
-        if (busqueda.isEmpty()) {
-            cargarInscripciones();
-            return;
-        }
-
         try {
-            List<Inscripcion> lista = inscripcionService.obtenerTodasLasInscripciones();
-            for (Inscripcion ins : lista) {
-                String estudiante = (ins.getNombreEstudiante() != null) ? ins.getNombreEstudiante().toLowerCase() : "";
-                String grupo = (ins.getDetalleGrupo() != null) ? ins.getDetalleGrupo().toLowerCase() : "";
-                String estado = (ins.getStatus() != null) ? ins.getStatus().toLowerCase() : "";
-
-                boolean coincide = String.valueOf(ins.getId()).contains(busqueda) ||
-                                   estudiante.contains(busqueda) ||
-                                   grupo.contains(busqueda) ||
-                                   estado.contains(busqueda);
-
-                if (coincide) {
-                    String notaStr = (ins.getFinalGrade() != null) ? String.format("%.2f", ins.getFinalGrade()) : "Sin Calificar";
-                    modeloTabla.addRow(new Object[]{
-                            ins.getId(),
-                            ins.getIdEstudiante(),
-                            (ins.getNombreEstudiante() != null) ? ins.getNombreEstudiante() : "Estudiante #" + ins.getIdEstudiante(),
-                            ins.getIdGrupo(),
-                            (ins.getDetalleGrupo() != null) ? ins.getDetalleGrupo() : "Grupo #" + ins.getIdGrupo(),
-                            notaStr,
-                            ins.getStatus()
-                    });
-                }
-            }
+            poblarTabla(controlador.filtrarInscripciones(textoBusqueda.getText()));
         } catch (Exception ex) {
-            JOptionPane.showMessageDialog(this, "Error al filtrar: " + ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+            EstiloUniajc.mostrarError(this, "Error al filtrar: " + ex.getMessage());
+        }
+    }
+
+    private void poblarTabla(List<Inscripcion> lista) {
+        modeloTabla.setRowCount(0);
+        for (Inscripcion ins : lista) {
+            String notaStr = (ins.getFinalGrade() != null) ? String.format("%.2f", ins.getFinalGrade()) : "Sin Calificar";
+            modeloTabla.addRow(new Object[]{
+                    ins.getId(),
+                    ins.getIdEstudiante(),
+                    (ins.getNombreEstudiante() != null) ? ins.getNombreEstudiante() : "Estudiante #" + ins.getIdEstudiante(),
+                    ins.getIdGrupo(),
+                    (ins.getDetalleGrupo() != null) ? ins.getDetalleGrupo() : "Grupo #" + ins.getIdGrupo(),
+                    notaStr,
+                    ins.getStatus()
+            });
         }
     }
 
@@ -258,116 +157,68 @@ public class VistaInscripcionSwing extends JPanel implements ActionListener {
         if (esEdicion && tabla.getSelectedRow() >= 0) {
             int id = (int) modeloTabla.getValueAt(tabla.getSelectedRow(), 0);
             try {
-                inscripcionSeleccionada = inscripcionService.buscarInscripcionPorId(id).orElse(null);
+                inscripcionSeleccionada = controlador.buscarInscripcionPorId(id).orElse(null);
                 if (inscripcionSeleccionada == null) {
-                    JOptionPane.showMessageDialog(this, "No se encontró el registro seleccionado.", "Error", JOptionPane.ERROR_MESSAGE);
+                    EstiloUniajc.mostrarError(this, "No se encontró el registro seleccionado.");
                     return;
                 }
             } catch (Exception ex) {
-                JOptionPane.showMessageDialog(this, "Error: " + ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+                EstiloUniajc.mostrarError(this, "Error: " + ex.getMessage());
                 return;
             }
         } else {
             inscripcionSeleccionada = new Inscripcion();
         }
 
-        Window parentWindow = SwingUtilities.getWindowAncestor(this);
-        dialogoFormulario = new JDialog((JFrame) (parentWindow instanceof JFrame ? parentWindow : null),
-                esEdicion ? "✏ Calificar / Editar Inscripción" : "➕ Matricular Estudiante en Grupo", true);
-        dialogoFormulario.setSize(520, 360);
-        dialogoFormulario.setLocationRelativeTo(this);
+        dialogoFormulario = EstiloUniajc.crearDialogoModal(this,
+                esEdicion ? "✏ Calificar / Editar Inscripción" : "➕ Matricular Estudiante en Grupo", 520, 360);
 
         JPanel panelFormulario = new JPanel(new GridBagLayout());
         panelFormulario.setBackground(Color.WHITE);
         panelFormulario.setBorder(BorderFactory.createEmptyBorder(20, 30, 20, 30));
 
-        GridBagConstraints gbc = new GridBagConstraints();
-        gbc.insets = new Insets(8, 8, 8, 8);
-        gbc.fill = GridBagConstraints.HORIZONTAL;
-
-        // Título
-        gbc.gridx = 0;
-        gbc.gridy = 0;
+        GridBagConstraints gbc = EstiloUniajc.crearGbcFormulario();
         gbc.gridwidth = 2;
         JLabel labelTitulo = new JLabel(esEdicion ? "✏ Actualizar Calificación / Inscripción" : "➕ Nueva Matrícula Académica");
-        labelTitulo.setFont(new Font("Segoe UI", Font.BOLD, 16));
-        labelTitulo.setForeground(COLOR_PRIMARIO);
+        labelTitulo.setFont(EstiloUniajc.FUENTE_SUBTITULO);
+        labelTitulo.setForeground(EstiloUniajc.COLOR_PRIMARIO);
         panelFormulario.add(labelTitulo, gbc);
 
         gbc.gridwidth = 1;
         gbc.gridy++;
 
-        // Combo Estudiantes
-        JLabel labelEstudiante = new JLabel("Estudiante:");
-        labelEstudiante.setFont(new Font("Segoe UI", Font.BOLD, 12));
-        gbc.gridx = 0;
-        panelFormulario.add(labelEstudiante, gbc);
-
         comboEstudiantes = new JComboBox<>();
-        cargarComboEstudiantes();
-        gbc.gridx = 1;
-        panelFormulario.add(comboEstudiantes, gbc);
-
-        gbc.gridy++;
-
-        // Combo Grupos
-        JLabel labelGrupo = new JLabel("Grupo Ofertado:");
-        labelGrupo.setFont(new Font("Segoe UI", Font.BOLD, 12));
-        gbc.gridx = 0;
-        panelFormulario.add(labelGrupo, gbc);
-
         comboGrupos = new JComboBox<>();
+        cargarComboEstudiantes();
         cargarComboGrupos();
-        gbc.gridx = 1;
-        panelFormulario.add(comboGrupos, gbc);
-
-        gbc.gridy++;
-
-        // Campo Nota Final
-        JLabel labelNota = new JLabel("Nota Final (0.0 - 5.0):");
-        labelNota.setFont(new Font("Segoe UI", Font.BOLD, 12));
-        gbc.gridx = 0;
-        panelFormulario.add(labelNota, gbc);
 
         campoNotaFinal = new JTextField(10);
-        campoNotaFinal.setFont(new Font("Segoe UI", Font.PLAIN, 13));
-        gbc.gridx = 1;
-        panelFormulario.add(campoNotaFinal, gbc);
-
-        gbc.gridy++;
-
-        // Combo Estado
-        JLabel labelEstado = new JLabel("Estado:");
-        labelEstado.setFont(new Font("Segoe UI", Font.BOLD, 12));
-        gbc.gridx = 0;
-        panelFormulario.add(labelEstado, gbc);
-
         comboEstado = new JComboBox<>(new String[]{"ACTIVO", "APROBADO", "REPROBADO", "CANCELADO"});
-        gbc.gridx = 1;
-        panelFormulario.add(comboEstado, gbc);
 
-        gbc.gridy++;
+        EstiloUniajc.agregarFilaFormulario(panelFormulario, gbc, "Estudiante:", comboEstudiantes);
+        EstiloUniajc.agregarFilaFormulario(panelFormulario, gbc, "Grupo Ofertado:", comboGrupos);
+        EstiloUniajc.agregarFilaFormulario(panelFormulario, gbc, "Nota Final (0.0 - 5.0):", campoNotaFinal);
+        EstiloUniajc.agregarFilaFormulario(panelFormulario, gbc, "Estado:", comboEstado);
+
         gbc.gridwidth = 2;
         gbc.gridx = 0;
 
-        // Botones del formulario
         JPanel panelBotones = new JPanel(new FlowLayout(FlowLayout.CENTER, 15, 10));
         panelBotones.setBackground(Color.WHITE);
 
-        botonGuardar = crearBoton("Guardar Matrícula", COLOR_EXITO);
+        JButton botonGuardar = EstiloUniajc.crearBoton("Guardar Matrícula", EstiloUniajc.COLOR_EXITO, 160);
         botonGuardar.addActionListener(e -> guardarInscripcion());
 
-        JButton botonCancelar = crearBoton("Cancelar", new Color(149, 165, 166));
+        JButton botonCancelar = EstiloUniajc.crearBoton("Cancelar", EstiloUniajc.COLOR_NEUTRO, 130);
         botonCancelar.addActionListener(e -> dialogoFormulario.dispose());
 
         panelBotones.add(botonGuardar);
         panelBotones.add(botonCancelar);
         panelFormulario.add(panelBotones, gbc);
 
-        // Si es edición, precargar datos
         if (esEdicion && inscripcionSeleccionada != null) {
-            seleccionarEnCombo(comboEstudiantes, inscripcionSeleccionada.getIdEstudiante());
-            seleccionarEnCombo(comboGrupos, inscripcionSeleccionada.getIdGrupo());
+            EstiloUniajc.seleccionarEnCombo(comboEstudiantes, inscripcionSeleccionada.getIdEstudiante());
+            EstiloUniajc.seleccionarEnCombo(comboGrupos, inscripcionSeleccionada.getIdGrupo());
             if (inscripcionSeleccionada.getFinalGrade() != null) {
                 campoNotaFinal.setText(String.valueOf(inscripcionSeleccionada.getFinalGrade()));
             }
@@ -380,30 +231,19 @@ public class VistaInscripcionSwing extends JPanel implements ActionListener {
 
     private void cargarComboEstudiantes() {
         comboEstudiantes.removeAllItems();
-        List<Map<String, Object>> estudiantes = inscripcionService.obtenerEstudiantesDisponibles();
+        List<Map<String, Object>> estudiantes = controlador.obtenerEstudiantesDisponibles();
         for (Map<String, Object> map : estudiantes) {
             int id = (int) map.get("id");
-            String texto = id + " - " + map.get("nombre");
-            comboEstudiantes.addItem(new ComboItem(id, texto));
+            comboEstudiantes.addItem(new ComboItem(id, id + " - " + map.get("nombre")));
         }
     }
 
     private void cargarComboGrupos() {
         comboGrupos.removeAllItems();
-        List<Map<String, Object>> grupos = inscripcionService.obtenerGruposDisponibles();
+        List<Map<String, Object>> grupos = controlador.obtenerGruposDisponibles();
         for (Map<String, Object> map : grupos) {
             int id = (int) map.get("id");
-            String texto = id + " - " + map.get("descripcion");
-            comboGrupos.addItem(new ComboItem(id, texto));
-        }
-    }
-
-    private void seleccionarEnCombo(JComboBox<ComboItem> combo, int idBuscado) {
-        for (int i = 0; i < combo.getItemCount(); i++) {
-            if (combo.getItemAt(i).getId() == idBuscado) {
-                combo.setSelectedIndex(i);
-                break;
-            }
+            comboGrupos.addItem(new ComboItem(id, id + " - " + map.get("descripcion")));
         }
     }
 
@@ -413,7 +253,7 @@ public class VistaInscripcionSwing extends JPanel implements ActionListener {
             ComboItem grupoItem = (ComboItem) comboGrupos.getSelectedItem();
 
             if (estudianteItem == null || grupoItem == null) {
-                JOptionPane.showMessageDialog(dialogoFormulario, "Debe seleccionar un estudiante y un grupo.", "Validación", JOptionPane.WARNING_MESSAGE);
+                EstiloUniajc.mostrarAdvertencia(dialogoFormulario, "Debe seleccionar un estudiante y un grupo.");
                 return;
             }
 
@@ -426,36 +266,35 @@ public class VistaInscripcionSwing extends JPanel implements ActionListener {
                     double nota = Double.parseDouble(notaTexto.replace(",", "."));
                     inscripcionSeleccionada.setFinalGrade(nota);
                 } catch (NumberFormatException e) {
-                    JOptionPane.showMessageDialog(dialogoFormulario, "La calificación debe ser un valor numérico (ej: 4.5).", "Validación", JOptionPane.WARNING_MESSAGE);
+                    EstiloUniajc.mostrarAdvertencia(dialogoFormulario, "La calificación debe ser un valor numérico (ej: 4.5).");
                     return;
                 }
             } else {
                 inscripcionSeleccionada.setFinalGrade(null);
             }
 
-            String estadoSeleccionado = (String) comboEstado.getSelectedItem();
-            inscripcionSeleccionada.setStatus(estadoSeleccionado);
+            inscripcionSeleccionada.setStatus((String) comboEstado.getSelectedItem());
 
             if (modoEdicion) {
-                inscripcionService.actualizarInscripcion(inscripcionSeleccionada);
-                JOptionPane.showMessageDialog(dialogoFormulario, "Inscripción actualizada exitosamente.", "Éxito", JOptionPane.INFORMATION_MESSAGE);
+                controlador.actualizarInscripcion(inscripcionSeleccionada);
+                EstiloUniajc.mostrarExito(dialogoFormulario, "Inscripción actualizada exitosamente.");
             } else {
-                inscripcionService.registrarInscripcion(inscripcionSeleccionada);
-                JOptionPane.showMessageDialog(dialogoFormulario, "Estudiante matriculado exitosamente.", "Éxito", JOptionPane.INFORMATION_MESSAGE);
+                controlador.registrarInscripcion(inscripcionSeleccionada);
+                EstiloUniajc.mostrarExito(dialogoFormulario, "Estudiante matriculado exitosamente.");
             }
 
             dialogoFormulario.dispose();
             cargarInscripciones();
         } catch (IllegalArgumentException ex) {
-            JOptionPane.showMessageDialog(dialogoFormulario, ex.getMessage(), "Validación de Negocio", JOptionPane.WARNING_MESSAGE);
+            EstiloUniajc.mostrarAdvertencia(dialogoFormulario, ex.getMessage());
         } catch (Exception ex) {
-            JOptionPane.showMessageDialog(dialogoFormulario, "Error al guardar: " + ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+            EstiloUniajc.mostrarError(dialogoFormulario, "Error al guardar: " + ex.getMessage());
         }
     }
 
     private void eliminarInscripcion() {
         if (tabla.getSelectedRow() < 0) {
-            JOptionPane.showMessageDialog(this, "Seleccione una fila para eliminar.", "Advertencia", JOptionPane.WARNING_MESSAGE);
+            EstiloUniajc.mostrarAdvertencia(this, "Seleccione una fila para eliminar.");
             return;
         }
 
@@ -465,38 +304,16 @@ public class VistaInscripcionSwing extends JPanel implements ActionListener {
         if (confirmacion == JOptionPane.YES_OPTION) {
             try {
                 int id = (int) modeloTabla.getValueAt(tabla.getSelectedRow(), 0);
-                inscripcionService.eliminarInscripcion(id);
-                JOptionPane.showMessageDialog(this, "Inscripción eliminada correctamente.", "Éxito", JOptionPane.INFORMATION_MESSAGE);
+                controlador.eliminarInscripcion(id);
+                EstiloUniajc.mostrarExito(this, "Inscripción eliminada correctamente.");
                 cargarInscripciones();
             } catch (Exception ex) {
-                JOptionPane.showMessageDialog(this, "Error al eliminar: " + ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+                EstiloUniajc.mostrarError(this, "Error al eliminar: " + ex.getMessage());
             }
         }
     }
 
     @Override
-    public void actionPerformed(ActionEvent e) {}
-
-    /**
-     * Clase auxiliar interna para poblar los selectores JComboBox con par (ID, Texto).
-     */
-    private static class ComboItem {
-        private final int id;
-        private final String texto;
-
-        public ComboItem(int id, String texto) {
-            this.id = id;
-            this.texto = texto;
-        }
-
-        public int getId() {
-            return id;
-        }
-
-        @Override
-        public String toString() {
-            return texto;
-        }
+    public void actionPerformed(ActionEvent e) {
     }
 }
-
