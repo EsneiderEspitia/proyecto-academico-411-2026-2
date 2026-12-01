@@ -6,10 +6,21 @@ import java.util.Optional;
 import com.uniajc.modelo.Materia;
 import com.uniajc.servicios.MateriaService;
 
+/**
+ * Controlador MVC para el módulo Swing de Materias.
+ */
 public class MateriaController {
+
     private final MateriaService service;
 
+    public MateriaController() {
+        this(new MateriaService());
+    }
+
     public MateriaController(MateriaService service) {
+        if (service == null) {
+            throw new IllegalArgumentException("El servicio de materias no puede ser nulo.");
+        }
         this.service = service;
     }
 
