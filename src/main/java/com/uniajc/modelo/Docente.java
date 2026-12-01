@@ -1,12 +1,25 @@
 package com.uniajc.modelo;
 
+import java.sql.Timestamp;
+
+/**
+ * Entidad que representa un docente en el sistema académico.
+ * Coincide con la tabla "practica-mvc".docentes.
+ */
 public class Docente {
     private int id;
     private String nombre;
     private String especialidad;
     private String email;
+    private Timestamp createdAt;
 
     public Docente() {
+    }
+
+    public Docente(String nombre, String especialidad, String email) {
+        this.nombre = nombre;
+        this.especialidad = especialidad;
+        this.email = email;
     }
 
     public Docente(int id, String nombre, String especialidad, String email) {
@@ -14,6 +27,14 @@ public class Docente {
         this.nombre = nombre;
         this.especialidad = especialidad;
         this.email = email;
+    }
+
+    public Docente(int id, String nombre, String especialidad, String email, Timestamp createdAt) {
+        this.id = id;
+        this.nombre = nombre;
+        this.especialidad = especialidad;
+        this.email = email;
+        this.createdAt = createdAt;
     }
 
     public int getId() {
@@ -54,5 +75,24 @@ public class Docente {
 
     public void setEmail(String email) {
         this.email = email;
+    }
+
+    public Timestamp getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(Timestamp createdAt) {
+        this.createdAt = createdAt;
+    }
+
+    @Override
+    public String toString() {
+        return "Docente{" +
+                "id=" + id +
+                ", nombre='" + nombre + '\'' +
+                ", especialidad='" + especialidad + '\'' +
+                ", email='" + email + '\'' +
+                ", createdAt=" + createdAt +
+                '}';
     }
 }
