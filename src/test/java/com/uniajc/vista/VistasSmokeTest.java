@@ -9,21 +9,20 @@ import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import com.uniajc.controlador.ControladorDocente;
 import com.uniajc.controlador.ControladorEstudiante;
 import com.uniajc.controlador.ControladorGrupo;
 import com.uniajc.controlador.ControladorInscripcion;
-import com.uniajc.controlador.ControladorMateria;
 import com.uniajc.controlador.ControladorUsuario;
-import com.uniajc.servicios.DocenteService;
+import com.uniajc.db.ConexionDatabase;
 import com.uniajc.servicios.EstudianteService;
 import com.uniajc.servicios.GrupoService;
 import com.uniajc.servicios.InscripcionService;
-import com.uniajc.servicios.MateriaService;
 import com.uniajc.servicios.UsuarioService;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Pruebas de humo para validar la inicialización de vistas Swing y navegación de vistas Scanner.
@@ -31,12 +30,10 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 public class VistasSmokeTest {
 
     @Test
-    @DisplayName("Las 5 vistas de paneles Swing deben inicializarse sin lanzar excepciones")
+    @DisplayName("Los paneles Swing desacoplados y VistaLoginSwing deben inicializarse sin lanzar excepciones")
     public void testPanelesSwingInicializan() {
         assertDoesNotThrow(() -> {
             assertNotNull(new VistaEstudianteSwing(new ControladorEstudiante(new EstudianteService(null))));
-            assertNotNull(new VistaDocenteSwing(new ControladorDocente(new DocenteService(null))));
-            assertNotNull(new VistaMateriaSwing(new ControladorMateria(new MateriaService(null))));
             assertNotNull(new VistaGrupoSwing(new ControladorGrupo(new GrupoService(null))));
             assertNotNull(new VistaInscripcionSwing(new ControladorInscripcion(new InscripcionService(null))));
             assertNotNull(new VistaUsuarioSwing(new ControladorUsuario(new UsuarioService(null))));
@@ -44,17 +41,21 @@ public class VistasSmokeTest {
     }
 
     @Test
-    @DisplayName("VistaPrincipalSwing debe construirse con las 6 pestañas cuando hay entorno gráfico")
+    @DisplayName("VistaDocenteSwing, VistaMateriaSwing y VistaPrincipalSwing deben construirse con conexión activa")
     public void testVentanaPrincipalSwing() {
         Assumptions.assumeFalse(GraphicsEnvironment.isHeadless());
+        Assumptions.assumeTrue(ConexionDatabase.getConnection() != null,
+                "Se omite prueba Swing con BD porque no hay conexión activa configurada.");
+
         assertDoesNotThrow(() -> {
+            VistaDocenteSwing panelDocente = new VistaDocenteSwing();
+            VistaMateriaSwing panelMateria = new VistaMateriaSwing();
+            assertNotNull(panelDocente);
+            assertNotNull(panelMateria);
+
             VistaPrincipalSwing ventana = new VistaPrincipalSwing();
-            assertNotNull(ventana.getVistaEstudiante());
-            assertNotNull(ventana.getVistaDocente());
-            assertNotNull(ventana.getVistaMateria());
-            assertNotNull(ventana.getVistaGrupo());
-            assertNotNull(ventana.getVistaInscripcion());
-            assertNotNull(ventana.getVistaUsuario());
+            assertEquals("Sistema Academico UNIAJC", ventana.getTitle());
+            assertTrue(ventana.getContentPane().getComponentCount() >= 3);
             ventana.dispose();
 
             VistaLoginSwing login = new VistaLoginSwing(new ControladorUsuario(new UsuarioService(null)));
