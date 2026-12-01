@@ -6,88 +6,59 @@ import java.util.Optional;
 import com.uniajc.dao.MateriaDao;
 import com.uniajc.modelo.Materia;
 
-/**
- * Servicio con la lógica de negocio y validaciones para Materias.
- */
 public class MateriaService {
-
-    public static final int CREDITOS_MINIMOS = 1;
-    public static final int CREDITOS_MAXIMOS = 10;
-
     private final MateriaDao materiaDao;
-
-    public MateriaService() {
-        this.materiaDao = new MateriaDao();
-    }
 
     public MateriaService(MateriaDao materiaDao) {
         this.materiaDao = materiaDao;
     }
 
-    public void registrarMateria(Materia materia) {
-        validarMateria(materia, false);
-        if (materiaDao != null) {
-            materiaDao.guardar(materia);
-        }
+    public void registrar(Materia materia) {
+        validar(materia);
+        materiaDao.guardar(materia);
     }
 
-    public List<Materia> obtenerTodasLasMaterias() {
-        if (materiaDao == null) {
-            return List.of();
-        }
+    public List<Materia> obtenerTodas() {
         return materiaDao.obtenerTodos();
     }
 
-    public Optional<Materia> buscarMateriaPorId(int id) {
-        ValidacionHelper.validarIdPositivo(id, "materia");
-        if (materiaDao == null) {
-            return Optional.empty();
+    public Optional<Materia> buscarPorId(int id) {
+        if (id <= 0) {
+            throw new IllegalArgumentException("El ID debe ser mayor que cero.");
         }
         return materiaDao.buscarPorId(id);
     }
 
-    public void actualizarMateria(Materia materia) {
+    public void actualizar(Materia materia) {
         if (materia == null || materia.getId() <= 0) {
-            throw new IllegalArgumentException("Materia inválida para actualización.");
+            throw new IllegalArgumentException("Materia invalida.");
         }
-        if (materiaDao != null && materiaDao.buscarPorId(materia.getId()).isEmpty()) {
-            throw new IllegalArgumentException("La materia con ID " + materia.getId() + " no existe.");
+        if (materiaDao.buscarPorId(materia.getId()).isEmpty()) {
+            throw new IllegalArgumentException("No existe una materia con ese ID.");
         }
-        validarMateria(materia, true);
-        if (materiaDao != null) {
-            materiaDao.actualizar(materia);
-        }
+        validar(materia);
+        materiaDao.actualizar(materia);
     }
 
-    public void eliminarMateria(int id) {
-        ValidacionHelper.validarIdPositivo(id, "materia");
-        if (materiaDao != null) {
-            if (materiaDao.buscarPorId(id).isEmpty()) {
-                throw new IllegalArgumentException("La materia con ID " + id + " no existe.");
-            }
-            materiaDao.eliminar(id);
+    public void eliminar(int id) {
+        if (id <= 0) {
+            throw new IllegalArgumentException("El ID debe ser mayor que cero.");
         }
+        if (materiaDao.buscarPorId(id).isEmpty()) {
+            throw new IllegalArgumentException("No existe una materia con ese ID.");
+        }
+        materiaDao.eliminar(id);
     }
 
-    public void validarMateria(Materia materia, boolean esEdicion) {
+    private void validar(Materia materia) {
         if (materia == null) {
-            throw new IllegalArgumentException("Los datos de la materia no pueden ser nulos.");
+            throw new IllegalArgumentException("La materia es obligatoria.");
         }
-
-        materia.setNombre(ValidacionHelper.validarTexto(materia.getNombre(), "nombre de materia", 2, 100));
-
-        if (materia.getCreditos() < CREDITOS_MINIMOS || materia.getCreditos() > CREDITOS_MAXIMOS) {
-            throw new IllegalArgumentException(
-                    "Los créditos deben estar entre " + CREDITOS_MINIMOS + " y " + CREDITOS_MAXIMOS + ".");
+        if (materia.getNombre() == null || materia.getNombre().trim().isEmpty()) {
+            throw new IllegalArgumentException("El nombre es obligatorio.");
         }
-
-        if (materiaDao != null) {
-            Optional<Materia> existente = ValidacionHelper.consultarSinFalloDeConexion(
-                    () -> materiaDao.buscarPorNombre(materia.getNombre()));
-            if (existente.isPresent() && (!esEdicion || existente.get().getId() != materia.getId())) {
-                throw new IllegalArgumentException(
-                        "Ya existe una materia registrada con el nombre '" + materia.getNombre() + "'.");
-            }
+        if (materia.getCreditos() < 1 || materia.getCreditos() > 30) {
+            throw new IllegalArgumentException("Los creditos deben estar entre 1 y 30.");
         }
     }
 }
