@@ -1,142 +1,110 @@
-# Sistema de Gestión Académica UNIAJC (PA411)
+# Sistema de Gestión Académica - UNIAJC (PA411)
 
-Sistema de gestión académica desarrollado en **Java 17** con arquitectura en capas (**Modelo - DAO - Servicio - Controlador - Vista**), persistencia en **PostgreSQL (Supabase)** mediante **JDBC** e interfaz dual (**Swing** por defecto y **Consola/Scanner**).
+Aplicación de escritorio y consola desarrollada en **Java 17** con **Maven** bajo arquitectura **MVC en capas**, conectada a **Supabase (PostgreSQL)** mediante **JDBC**.
 
----
+## Arquitectura y Estructura del Proyecto
 
-## Capacidades Actuales del Sistema
+```text
+proyecto-academico-411-2026-2/
+├── config.properties.example        # Plantilla de conexión JDBC hacia Supabase
+├── pom.xml                          # Dependencias (PostgreSQL JDBC 42.7.13, JUnit 5)
+├── sql/
+│   └── schema.sql                   # Esquema "practica-mvc", tablas, funciones y SP
+└── src/
+    ├── main/java/com/uniajc/
+    │   ├── Main.java                # Punto de entrada dual (Swing o --consola)
+    │   ├── config/                  # Adaptador ConexionPostgresDatabase
+    │   ├── db/                      # Singleton ConexionDatabase (JDBC)
+    │   ├── modelo/                  # Entidades POJO (Usuario, Estudiante, Docente, Materia, Grupo, Inscripcion)
+    │   ├── dao/                     # Acceso a datos JDBC y consultas preparadas
+    │   ├── servicios/               # Validaciones y reglas de negocio
+    │   ├── controlador/             # Orquestación MVC entre Vista y Servicio
+    │   ├── seguridad/               # Hashing SHA-512 y MD5 (SeguridadHash)
+    │   └── vista/                   # Interfaces gráficas Swing y consola Scanner
+    └── test/java/com/uniajc/        # Pruebas unitarias JUnit 5
+```
 
-### 1. Autenticación y Gestión de Usuarios (`Usuario`)
-- Inicio de sesión obligatorio en la interfaz gráfica (`VistaLoginSwing`) y verificación de credenciales en consola.
-- CRUD completo de usuarios (listar, registrar, autenticar, actualizar, eliminar).
-- Hashing de contraseñas con **SHA-512** (por defecto) y **MD5** mediante `SeguridadHash`.
-- Control de roles (`ADMIN`, `DOCENTE`, `ESTUDIANTE`) y estado (`activo`).
-- Usuario administrador por defecto incluido en `sql/schema.sql`: `admin` / `admin123`.
-
-### 2. Gestión de Estudiantes (`Estudiante`)
-- CRUD completo: listar, buscar por ID, registrar, actualizar y eliminar.
-- Validación de datos y correo electrónico único.
-
-### 3. Gestión de Docentes (`Docente`)
-- CRUD completo: listar, buscar por ID, registrar, actualizar y eliminar.
-- Registro de especialidad y correo electrónico único.
-
-### 4. Gestión de Materias (`Materia`)
-- CRUD completo: listar, buscar por ID, registrar, actualizar y eliminar.
-- Validación de créditos académicos (rango de `1` a `10`).
-
-### 5. Gestión de Grupos (`Grupo`)
-- CRUD completo: listar, buscar por ID, registrar, actualizar y eliminar.
-- Asociación de cada grupo con una **Materia**, un **Docente**, **aula** y **horario**.
-
-### 6. Gestión de Inscripciones y Calificaciones (`Inscripcion`)
-- Matrícula de estudiantes en grupos (con restricción de unicidad por estudiante y grupo).
-- Calificación y actualización de nota final (`0.00` a `5.00`) y estado (`ACTIVO`, `APROBADO`, `REPROBADO`, `CANCELADO`).
-- **Calificación rápida** mediante procedimiento almacenado en PostgreSQL.
-- Eliminación y consulta de inscripciones.
-
-### 7. Base de Datos PostgreSQL (Supabase)
-- Esquema dedicado `"practica-mvc"` definido en [`sql/schema.sql`](sql/schema.sql).
-- Tablas relacionales: `estudiantes`, `docentes`, `materias`, `grupos`, `inscripciones`, `usuarios`.
-- Funciones y procedimientos almacenados para combos y reglas de negocio (ej. `fn_listar_estudiantes_combo()`, `fn_listar_grupos_combo()`, `fn_listar_materias_combo()`).
-
-### 8. Interfaces (Swing y Consola)
-- **Interfaz Gráfica (Swing):** Se inicia por defecto al ejecutar `Main` (`VistaLoginSwing` -> `VistaPrincipalSwing` con Dashboard KPI en tiempo real, menú lateral para los 6 módulos, control de acceso por rol `ADMIN`/`DOCENTE`/`ESTUDIANTE`, búsqueda en vivo, doble clic para editar, exportación CSV y cierre de sesión).
-- **Interfaz de Consola (`Scanner`):** Se inicia pasando `--consola` o `--cli` como argumento (o automáticamente en entornos *headless*).
-
----
-
-## Diagrama del Ecosistema
+## Modelo de Datos (`sql/schema.sql` y `com.uniajc.modelo`)
 
 ```mermaid
 classDiagram
+    class Usuario {
+        +int id
+        +String username
+        +String nombreCompleto
+        +String email
+        +String passwordHash
+        +String algoritmo
+        +String rol
+        +boolean activo
+    }
+
     class Estudiante {
         +int id
-        +string name
-        +string lastname
-        +string email
+        +String nombre
+        +String apellido
+        +String email
     }
 
     class Docente {
         +int id
-        +string name
-        +string specialty
-        +string email
+        +String nombre
+        +String especialidad
+        +String email
     }
 
     class Materia {
         +int id
-        +string name
-        +int credits
+        +String nombre
+        +int creditos
     }
 
     class Grupo {
         +int id
-        +int id_materia
-        +int id_docente
-        +string classroom
-        +string schedule
+        +int idMateria
+        +int idDocente
+        +String aula
+        +String horario
     }
 
     class Inscripcion {
         +int id
-        +int id_estudiante
-        +int id_grupo
-        +decimal final_grade
-        +string status
-    }
-
-    class Usuario {
-        +int id
-        +string username
-        +string nombre_completo
-        +string email
-        +string algoritmo
-        +string rol
-        +boolean activo
+        +int idEstudiante
+        +int idGrupo
+        +Double finalGrade
+        +String status
     }
 
     Estudiante "1" -- "*" Inscripcion : se inscribe
-    Grupo "1" -- "*" Inscripcion : contiene alumnos
+    Grupo "1" -- "*" Inscripcion : contiene
     Materia "1" -- "*" Grupo : se dicta en
     Docente "1" -- "*" Grupo : imparte
 ```
 
----
+El script [`sql/schema.sql`](sql/schema.sql) crea el esquema `"practica-mvc"` en Supabase con:
+- **6 tablas relacionales** con llaves primarias (`SERIAL PRIMARY KEY`), llaves foráneas, restricciones `CHECK` y `UNIQUE(id_estudiante, id_grupo)` en `inscripciones`.
+- **Usuario administrador inicial** (`admin` / `admin123` con hash `SHA-512`).
+- **Funciones PL/pgSQL** para combos, autenticación (`fn_autenticar_usuario`) y consultas detalladas (`fn_listar_inscripciones_detalle`).
+- **Procedimiento almacenado** `sp_registrar_calificacion` para validar la nota (`0.0` a `5.0`) y actualizar automáticamente el estado a `APROBADO` o `REPROBADO`.
 
-## Estructura del Proyecto
+## Configuración de Supabase (JDBC)
 
-- `com.uniajc.Main`: Punto de entrada (Swing con autenticación por defecto, consola con `--consola` / `--cli`).
-- `com.uniajc.modelo`: Entidades (`Estudiante`, `Docente`, `Materia`, `Grupo`, `Inscripcion`, `Usuario`).
-- `com.uniajc.dao`: Persistencia JDBC (`*Dao`, `JdbcHelper`).
-- `com.uniajc.servicios`: Lógica de negocio y validaciones (`*Service`, `ValidacionHelper`).
-- `com.uniajc.controlador`: Orquestación MVC (`Controlador*`, `DocenteController`, `MateriaController`).
-- `com.uniajc.vista`: Vistas Swing (`Vista*Swing`, `EstiloUniajc`) y Consola (`Vista*`, `VistaConsolaHelper`).
-- `com.uniajc.seguridad`: Utilidades de hash (`SeguridadHash`).
-- `com.uniajc.db` / `com.uniajc.config`: Conexión a PostgreSQL (`ConexionDatabase`, `ConexionPostgresDatabase`).
+1. Copia `config.properties.example` como `config.properties` en la raíz del proyecto (este último está ignorado en `.gitignore` para proteger tus credenciales).
+2. Completa `URL`, `USERNAME` y `PASSWORD` con los datos del **Session Pooler de Supabase** (puerto `5432` con `sslmode=require`).
+3. Ejecuta [`sql/schema.sql`](sql/schema.sql) en el SQL Editor de tu proyecto en Supabase.
 
----
+## Compilación, Pruebas y Ejecución
 
-## Configuración y Ejecución
+```bash
+# Compilar el proyecto
+mvn clean compile
 
-1. **Base de datos:** Ejecuta [`sql/schema.sql`](sql/schema.sql) en tu instancia de PostgreSQL / Supabase.
-2. **Credenciales:** Copia [`config.properties.example`](config.properties.example) a `config.properties` en la raíz del proyecto y completa `URL`, `USERNAME` y `PASSWORD` (se recomienda usar el Session Pooler IPv4 de Supabase).
-3. **Compilar y ejecutar pruebas (JUnit 5):**
-   ```bash
-   mvn test
-   ```
-   *(Suite actual: 46 pruebas entre controladores, servicios, seguridad y humo de vistas).*
-4. **Ejecutar la aplicación (Interfaz Gráfica Swing):**
-   - Con Maven:
-     ```bash
-     mvn compile exec:java
-     ```
-   - O generando y ejecutando el JAR autocontenido (o haciendo doble clic en `ejecutar-gui.bat` en Windows):
-     ```bash
-     mvn -DskipTests package
-     java -jar target/academico41120262-1.0-SNAPSHOT.jar
-     ```
-   - Modo consola (`Scanner`):
-     ```bash
-     mvn compile exec:java -Dexec.args="--consola"
-     ```
+# Ejecutar la suite de pruebas unitarias
+mvn test
+
+# Iniciar interfaz gráfica Swing (por defecto)
+mvn exec:java -Dexec.mainClass="com.uniajc.Main"
+
+# Iniciar interfaz por consola (Scanner)
+mvn exec:java -Dexec.mainClass="com.uniajc.Main" -Dexec.args="--consola"
+```
