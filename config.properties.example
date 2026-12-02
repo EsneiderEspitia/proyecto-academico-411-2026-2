@@ -3,10 +3,11 @@
 # Copia este archivo como 'config.properties'
 # ==========================================
 # Conexión directa (requiere IPv6):
-# URL=jdbc:postgresql://db.fglbkkovkhfukqvunemv.supabase.co:5432/postgres?sslmode=require
+# URL=jdbc:postgresql://db.fglbkkovkhfukqvunemv.supabase.com:5432/postgres?sslmode=require
 # USERNAME=postgres
 #
 # Conexión vía Session Pooler Supabase (compatible con IPv4):
+# También puedes usar el rol dedicado app_academico.fglbkkovkhfukqvunemv
 URL=jdbc:postgresql://aws-1-us-east-1.pooler.supabase.com:5432/postgres?sslmode=require
 USERNAME=postgres.fglbkkovkhfukqvunemv
 PASSWORD=tu_contraseña_aqui
