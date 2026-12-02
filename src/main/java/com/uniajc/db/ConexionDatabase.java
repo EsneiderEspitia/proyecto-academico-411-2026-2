@@ -4,6 +4,8 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.net.URISyntaxException;
+import java.security.CodeSource;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
@@ -126,8 +128,8 @@ public class ConexionDatabase {
 
     private static Properties cargarConfiguracion() throws IOException {
         Properties properties = new Properties();
-        File configFile = new File("config.properties");
-        if (configFile.exists()) {
+        File configFile = localizarArchivoConfig();
+        if (configFile != null) {
             try (InputStream input = new FileInputStream(configFile)) {
                 properties.load(input);
                 return properties;
@@ -141,6 +143,33 @@ public class ConexionDatabase {
         }
         if (System.getenv("DB_URL") != null && System.getenv("DB_USERNAME") != null) {
             return properties;
+        }
+        return null;
+    }
+
+    private static File localizarArchivoConfig() {
+        File directo = new File("config.properties");
+        if (directo.isFile()) {
+            return directo;
+        }
+        File enSubproyecto = new File("proyecto-academico-411-2026-2", "config.properties");
+        if (enSubproyecto.isFile()) {
+            return enSubproyecto;
+        }
+        try {
+            CodeSource source = ConexionDatabase.class.getProtectionDomain().getCodeSource();
+            if (source != null && source.getLocation() != null) {
+                File ubicacion = new File(source.getLocation().toURI());
+                File actual = ubicacion.isFile() ? ubicacion.getParentFile() : ubicacion;
+                for (int i = 0; i < 5 && actual != null; i++) {
+                    File candidato = new File(actual, "config.properties");
+                    if (candidato.isFile()) {
+                        return candidato;
+                    }
+                    actual = actual.getParentFile();
+                }
+            }
+        } catch (URISyntaxException | SecurityException ignored) {
         }
         return null;
     }

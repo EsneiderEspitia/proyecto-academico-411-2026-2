@@ -126,5 +126,13 @@ classDiagram
    mvn test
    ```
    *(Suite actual: 46 pruebas entre controladores, servicios, seguridad y humo de vistas).*
-4. **Ejecutar la aplicación:**
-   - Ejecuta `com.uniajc.Main`.
+4. **Ejecutar la aplicación (Interfaz Gráfica Swing):**
+   - Con Maven:
+     ```bash
+     mvn compile exec:java
+     ```
+   - O generando y ejecutando el JAR autocontenido (o haciendo doble clic en `ejecutar-gui.bat` en Windows):
+     ```bash
+     mvn -DskipTests package
+     java -jar target/academico41120262-1.0-SNAPSHOT.jar
+     ```
