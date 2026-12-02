@@ -63,6 +63,16 @@ public class MateriaServiceTest {
 
         servicio.eliminarMateria(1);
         assertTrue(servicio.obtenerTodasLasMaterias().isEmpty());
+
+        Materia otra = new Materia("Bases de Datos II", 3);
+        servicio.registrar(otra);
+        assertEquals(1, servicio.obtenerTodas().size());
+        assertTrue(servicio.buscarPorId(otra.getId()).isPresent());
+        otra.setCreditos(4);
+        servicio.actualizar(otra);
+        assertEquals(4, servicio.buscarPorId(otra.getId()).orElseThrow().getCreditos());
+        servicio.eliminar(otra.getId());
+        assertTrue(servicio.obtenerTodas().isEmpty());
     }
 
     private static class FakeMateriaDao extends MateriaDao {

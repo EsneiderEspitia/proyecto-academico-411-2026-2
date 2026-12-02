@@ -6,10 +6,21 @@ import java.util.Optional;
 import com.uniajc.modelo.Docente;
 import com.uniajc.servicios.DocenteService;
 
+/**
+ * Controlador MVC para el módulo Swing de Docentes.
+ */
 public class DocenteController {
+
     private final DocenteService service;
 
+    public DocenteController() {
+        this(new DocenteService());
+    }
+
     public DocenteController(DocenteService service) {
+        if (service == null) {
+            throw new IllegalArgumentException("El servicio de docentes no puede ser nulo.");
+        }
         this.service = service;
     }
 

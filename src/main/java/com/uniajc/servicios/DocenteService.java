@@ -6,65 +6,115 @@ import java.util.Optional;
 import com.uniajc.dao.DocenteDao;
 import com.uniajc.modelo.Docente;
 
+/**
+ * Servicio con la lógica de negocio y validaciones para Docentes.
+ * Mantiene compatibilidad tanto con ControladorDocente como con DocenteController.
+ */
 public class DocenteService {
+
     private final DocenteDao docenteDao;
+
+    public DocenteService() {
+        this(new DocenteDao());
+    }
 
     public DocenteService(DocenteDao docenteDao) {
         this.docenteDao = docenteDao;
     }
 
     public void registrar(Docente docente) {
-        validar(docente);
-        if (docenteDao.buscarPorEmail(docente.getEmail()).isPresent()) {
-            throw new IllegalArgumentException("Ya existe un docente con ese correo electronico.");
+        validarDocente(docente, false);
+        if (docenteDao != null) {
+            docenteDao.guardar(docente);
         }
-        docenteDao.guardar(docente);
     }
 
     public List<Docente> obtenerTodos() {
+        if (docenteDao == null) {
+            return List.of();
+        }
         return docenteDao.obtenerTodos();
     }
 
     public Optional<Docente> buscarPorId(int id) {
-        if (id <= 0) {
-            throw new IllegalArgumentException("El ID debe ser mayor que cero.");
+        ValidacionHelper.validarIdPositivo(id, "docente");
+        if (docenteDao == null) {
+            return Optional.empty();
         }
         return docenteDao.buscarPorId(id);
     }
 
+    public Optional<Docente> buscarPorEmail(String email) {
+        String emailValido = ValidacionHelper.validarEmail(email);
+        if (docenteDao == null) {
+            return Optional.empty();
+        }
+        return docenteDao.buscarPorEmail(emailValido);
+    }
+
     public void actualizar(Docente docente) {
         if (docente == null || docente.getId() <= 0) {
-            throw new IllegalArgumentException("Docente invalido.");
+            throw new IllegalArgumentException("Docente inválido para actualización.");
         }
-        if (docenteDao.buscarPorId(docente.getId()).isEmpty()) {
-            throw new IllegalArgumentException("No existe un docente con ese ID.");
+        if (docenteDao != null && docenteDao.buscarPorId(docente.getId()).isEmpty()) {
+            throw new IllegalArgumentException("El docente con ID " + docente.getId() + " no existe.");
         }
-        validar(docente);
-        docenteDao.actualizar(docente);
+        validarDocente(docente, true);
+        if (docenteDao != null) {
+            docenteDao.actualizar(docente);
+        }
     }
 
     public void eliminar(int id) {
-        if (id <= 0) {
-            throw new IllegalArgumentException("El ID debe ser mayor que cero.");
+        ValidacionHelper.validarIdPositivo(id, "docente");
+        if (docenteDao != null) {
+            if (docenteDao.buscarPorId(id).isEmpty()) {
+                throw new IllegalArgumentException("El docente con ID " + id + " no existe.");
+            }
+            docenteDao.eliminar(id);
         }
-        if (docenteDao.buscarPorId(id).isEmpty()) {
-            throw new IllegalArgumentException("No existe un docente con ese ID.");
-        }
-        docenteDao.eliminar(id);
     }
 
-    private void validar(Docente docente) {
+    public void registrarDocente(Docente docente) {
+        registrar(docente);
+    }
+
+    public List<Docente> obtenerTodosLosDocentes() {
+        return obtenerTodos();
+    }
+
+    public Optional<Docente> buscarDocentePorId(int id) {
+        return buscarPorId(id);
+    }
+
+    public Optional<Docente> buscarDocentePorEmail(String email) {
+        return buscarPorEmail(email);
+    }
+
+    public void actualizarDocente(Docente docente) {
+        actualizar(docente);
+    }
+
+    public void eliminarDocente(int id) {
+        eliminar(id);
+    }
+
+    public void validarDocente(Docente docente, boolean esEdicion) {
         if (docente == null) {
-            throw new IllegalArgumentException("El docente es obligatorio.");
+            throw new IllegalArgumentException("Los datos del docente no pueden ser nulos.");
         }
-        if (docente.getNombre() == null || docente.getNombre().trim().isEmpty()) {
-            throw new IllegalArgumentException("El nombre es obligatorio.");
-        }
-        if (docente.getEspecialidad() == null || docente.getEspecialidad().trim().isEmpty()) {
-            throw new IllegalArgumentException("La especialidad es obligatoria.");
-        }
-        if (docente.getEmail() == null || !docente.getEmail().trim().matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")) {
-            throw new IllegalArgumentException("Ingrese un correo electronico valido.");
+
+        docente.setNombre(ValidacionHelper.validarTexto(docente.getNombre(), "nombre", 2, 100));
+        docente.setEspecialidad(ValidacionHelper.validarTexto(docente.getEspecialidad(), "especialidad", 2, 100));
+        docente.setEmail(ValidacionHelper.validarEmail(docente.getEmail()));
+
+        if (docenteDao != null) {
+            Optional<Docente> existente = ValidacionHelper.consultarSinFalloDeConexion(
+                    () -> docenteDao.buscarPorEmail(docente.getEmail()));
+            if (existente.isPresent() && (!esEdicion || existente.get().getId() != docente.getId())) {
+                throw new IllegalArgumentException(
+                        "Ya existe un docente registrado con el email " + docente.getEmail() + ".");
+            }
         }
     }
 }

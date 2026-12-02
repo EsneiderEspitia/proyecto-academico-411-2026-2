@@ -32,6 +32,8 @@ public class ControladoresTest {
         assertThrows(IllegalArgumentException.class, () -> new ControladorEstudiante(null));
         assertThrows(IllegalArgumentException.class, () -> new ControladorDocente(null));
         assertThrows(IllegalArgumentException.class, () -> new ControladorMateria(null));
+        assertThrows(IllegalArgumentException.class, () -> new DocenteController(null));
+        assertThrows(IllegalArgumentException.class, () -> new MateriaController(null));
         assertThrows(IllegalArgumentException.class, () -> new ControladorGrupo(null));
         assertThrows(IllegalArgumentException.class, () -> new ControladorInscripcion(null));
         assertThrows(IllegalArgumentException.class, () -> new ControladorUsuario(null));
@@ -148,5 +150,28 @@ public class ControladoresTest {
         ControladorUsuario ctrl = new ControladorUsuario(service);
         assertEquals(1, ctrl.filtrarUsuarios("sha-512").size());
         assertEquals(1, ctrl.filtrarUsuarios("docente").size());
+    }
+
+    @Test
+    @DisplayName("DocenteController y MateriaController delegan operaciones correctamente")
+    public void testDocenteYMateriaController() {
+        DocenteService docenteService = new DocenteService(null) {
+            @Override
+            public List<Docente> obtenerTodos() {
+                return List.of(new Docente(1, "Roberto Silva", "MVC", "rsilva@uniajc.edu.co"));
+            }
+        };
+        MateriaService materiaService = new MateriaService(null) {
+            @Override
+            public List<Materia> obtenerTodas() {
+                return List.of(new Materia(1, "Programación II", 4));
+            }
+        };
+
+        DocenteController docenteController = new DocenteController(docenteService);
+        MateriaController materiaController = new MateriaController(materiaService);
+
+        assertEquals(1, docenteController.obtenerTodos().size());
+        assertEquals(1, materiaController.obtenerTodas().size());
     }
 }

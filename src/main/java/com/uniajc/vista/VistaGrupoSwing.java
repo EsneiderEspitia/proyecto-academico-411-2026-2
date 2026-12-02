@@ -35,6 +35,9 @@ public class VistaGrupoSwing extends JPanel {
     private JTable tabla;
     private DefaultTableModel modeloTabla;
     private JTextField textoBusqueda;
+    private JButton btnRegistrar;
+    private JButton btnEditar;
+    private JButton btnEliminar;
 
     private JDialog dialogoFormulario;
     private JComboBox<ComboItem> comboMaterias;
@@ -42,6 +45,7 @@ public class VistaGrupoSwing extends JPanel {
     private JTextField campoAula;
     private JTextField campoHorario;
     private boolean modoEdicion;
+    private boolean soloLectura;
     private Grupo grupoSeleccionado;
 
     public VistaGrupoSwing() {
@@ -55,28 +59,33 @@ public class VistaGrupoSwing extends JPanel {
     }
 
     private void initComponents() {
-        setLayout(new BorderLayout(10, 10));
+        setLayout(new BorderLayout(12, 12));
         setBackground(EstiloUniajc.COLOR_SECUNDARIO);
-        setBorder(BorderFactory.createEmptyBorder(15, 15, 15, 15));
+        setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
 
         textoBusqueda = new JTextField(22);
-        add(EstiloUniajc.crearPanelBusqueda("👥 Gestión de Grupos Académicos", textoBusqueda, this::buscarGrupos),
+        add(EstiloUniajc.crearPanelBusqueda("Gestión de Grupos Académicos", textoBusqueda, this::buscarGrupos),
                 BorderLayout.NORTH);
 
         modeloTabla = EstiloUniajc.crearModeloSoloLectura(COLUMNAS);
         tabla = EstiloUniajc.crearTablaEstilizada(modeloTabla);
+        EstiloUniajc.habilitarDobleClic(tabla, () -> {
+            if (!soloLectura) {
+                mostrarDialogoRegistro(true);
+            }
+        });
         add(EstiloUniajc.crearContenedorTabla(tabla), BorderLayout.CENTER);
         add(crearPanelBotones(), BorderLayout.SOUTH);
     }
 
     private JPanel crearPanelBotones() {
-        JPanel panel = new JPanel(new FlowLayout(FlowLayout.CENTER, 15, 15));
+        JPanel panel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 6));
         panel.setBackground(EstiloUniajc.COLOR_SECUNDARIO);
 
-        JButton btnRegistrar = EstiloUniajc.crearBoton("➕ Registrar Grupo", EstiloUniajc.COLOR_EXITO, 155);
+        btnRegistrar = EstiloUniajc.crearBoton("Nuevo Grupo", EstiloUniajc.COLOR_EXITO, 135);
         btnRegistrar.addActionListener(e -> mostrarDialogoRegistro(false));
 
-        JButton btnEditar = EstiloUniajc.crearBoton("✏ Editar", EstiloUniajc.COLOR_PRIMARIO, 130);
+        btnEditar = EstiloUniajc.crearBoton("Editar", EstiloUniajc.COLOR_PRIMARIO_CLARO, 110);
         btnEditar.addActionListener(e -> {
             if (tabla.getSelectedRow() >= 0) {
                 mostrarDialogoRegistro(true);
@@ -85,17 +94,28 @@ public class VistaGrupoSwing extends JPanel {
             }
         });
 
-        JButton btnEliminar = EstiloUniajc.crearBoton("🗑 Eliminar", EstiloUniajc.COLOR_ACENTO, 130);
+        btnEliminar = EstiloUniajc.crearBoton("Eliminar", EstiloUniajc.COLOR_ACENTO, 110);
         btnEliminar.addActionListener(e -> eliminarGrupo());
 
-        JButton btnRefrescar = EstiloUniajc.crearBoton("🔄 Refrescar", EstiloUniajc.COLOR_NEUTRO, 130);
+        JButton btnExportar = EstiloUniajc.crearBoton("Exportar CSV", EstiloUniajc.COLOR_ADVERTENCIA, 125);
+        btnExportar.addActionListener(e -> EstiloUniajc.exportarTablaCsv(this, tabla, "grupos_uniajc"));
+
+        JButton btnRefrescar = EstiloUniajc.crearBoton("Actualizar", EstiloUniajc.COLOR_NEUTRO, 115);
         btnRefrescar.addActionListener(e -> cargarGrupos());
 
         panel.add(btnRegistrar);
         panel.add(btnEditar);
         panel.add(btnEliminar);
+        panel.add(btnExportar);
         panel.add(btnRefrescar);
         return panel;
+    }
+
+    public void setSoloLectura(boolean soloLectura) {
+        this.soloLectura = soloLectura;
+        btnRegistrar.setVisible(!soloLectura);
+        btnEditar.setVisible(!soloLectura);
+        btnEliminar.setVisible(!soloLectura);
     }
 
     private void cargarInicialSilencioso() {
@@ -110,7 +130,7 @@ public class VistaGrupoSwing extends JPanel {
 
     public void cargarGrupos() {
         try {
-            poblarTabla(controlador.listarGrupos());
+            poblarTabla(controlador.filtrarGrupos(textoBusqueda.getText()));
         } catch (Exception ex) {
             EstiloUniajc.mostrarError(this, "Error al cargar grupos: " + ex.getMessage());
         }

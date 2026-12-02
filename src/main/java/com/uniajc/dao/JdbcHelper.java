@@ -20,7 +20,11 @@ final class JdbcHelper {
     static Connection requireConnection() {
         Connection conn = ConexionDatabase.getConnection();
         if (conn == null) {
-            throw new IllegalStateException("No hay conexión disponible con la base de datos.");
+            String detalle = ConexionDatabase.getUltimoError();
+            String mensaje = (detalle != null && !detalle.isBlank())
+                    ? "No hay conexión disponible con la base de datos: " + detalle
+                    : "No hay conexión disponible con la base de datos.";
+            throw new IllegalStateException(mensaje);
         }
         return conn;
     }

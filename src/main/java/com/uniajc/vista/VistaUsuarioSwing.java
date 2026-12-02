@@ -60,28 +60,29 @@ public class VistaUsuarioSwing extends JPanel {
     }
 
     private void initComponents() {
-        setLayout(new BorderLayout(10, 10));
+        setLayout(new BorderLayout(12, 12));
         setBackground(EstiloUniajc.COLOR_SECUNDARIO);
-        setBorder(BorderFactory.createEmptyBorder(15, 15, 15, 15));
+        setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
 
         textoBusqueda = new JTextField(22);
-        add(EstiloUniajc.crearPanelBusqueda("🔐 Usuarios y Seguridad (SHA-512 / MD5)", textoBusqueda, this::buscarUsuarios),
+        add(EstiloUniajc.crearPanelBusqueda("Usuarios y Seguridad (SHA-512 / MD5)", textoBusqueda, this::buscarUsuarios),
                 BorderLayout.NORTH);
 
         modeloTabla = EstiloUniajc.crearModeloSoloLectura(COLUMNAS);
         tabla = EstiloUniajc.crearTablaEstilizada(modeloTabla);
+        EstiloUniajc.habilitarDobleClic(tabla, () -> mostrarDialogoRegistro(true));
         add(EstiloUniajc.crearContenedorTabla(tabla), BorderLayout.CENTER);
         add(crearPanelBotones(), BorderLayout.SOUTH);
     }
 
     private JPanel crearPanelBotones() {
-        JPanel panel = new JPanel(new FlowLayout(FlowLayout.CENTER, 12, 15));
+        JPanel panel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 6));
         panel.setBackground(EstiloUniajc.COLOR_SECUNDARIO);
 
-        JButton btnRegistrar = EstiloUniajc.crearBoton("➕ Registrar", EstiloUniajc.COLOR_EXITO, 135);
+        JButton btnRegistrar = EstiloUniajc.crearBoton("Nuevo Usuario", EstiloUniajc.COLOR_EXITO, 135);
         btnRegistrar.addActionListener(e -> mostrarDialogoRegistro(false));
 
-        JButton btnEditar = EstiloUniajc.crearBoton("✏ Editar", EstiloUniajc.COLOR_PRIMARIO, 120);
+        JButton btnEditar = EstiloUniajc.crearBoton("Editar", EstiloUniajc.COLOR_PRIMARIO_CLARO, 100);
         btnEditar.addActionListener(e -> {
             if (tabla.getSelectedRow() >= 0) {
                 mostrarDialogoRegistro(true);
@@ -90,19 +91,23 @@ public class VistaUsuarioSwing extends JPanel {
             }
         });
 
-        JButton btnVerificar = EstiloUniajc.crearBoton("🔑 Probar Login", EstiloUniajc.COLOR_ADVERTENCIA, 145);
+        JButton btnVerificar = EstiloUniajc.crearBoton("Probar Login", EstiloUniajc.COLOR_ADVERTENCIA, 125);
         btnVerificar.addActionListener(e -> mostrarDialogoVerificarLogin());
 
-        JButton btnEliminar = EstiloUniajc.crearBoton("🗑 Eliminar", EstiloUniajc.COLOR_ACENTO, 125);
+        JButton btnEliminar = EstiloUniajc.crearBoton("Eliminar", EstiloUniajc.COLOR_ACENTO, 105);
         btnEliminar.addActionListener(e -> eliminarUsuario());
 
-        JButton btnRefrescar = EstiloUniajc.crearBoton("🔄 Refrescar", EstiloUniajc.COLOR_NEUTRO, 125);
+        JButton btnExportar = EstiloUniajc.crearBoton("Exportar CSV", new Color(13, 148, 136), 120);
+        btnExportar.addActionListener(e -> EstiloUniajc.exportarTablaCsv(this, tabla, "usuarios_uniajc"));
+
+        JButton btnRefrescar = EstiloUniajc.crearBoton("Actualizar", EstiloUniajc.COLOR_NEUTRO, 110);
         btnRefrescar.addActionListener(e -> cargarUsuarios());
 
         panel.add(btnRegistrar);
         panel.add(btnEditar);
         panel.add(btnVerificar);
         panel.add(btnEliminar);
+        panel.add(btnExportar);
         panel.add(btnRefrescar);
         return panel;
     }
@@ -119,7 +124,7 @@ public class VistaUsuarioSwing extends JPanel {
 
     public void cargarUsuarios() {
         try {
-            poblarTabla(controlador.listarUsuarios());
+            poblarTabla(controlador.filtrarUsuarios(textoBusqueda.getText()));
         } catch (Exception ex) {
             EstiloUniajc.mostrarError(this, "Error al cargar usuarios: " + ex.getMessage());
         }
