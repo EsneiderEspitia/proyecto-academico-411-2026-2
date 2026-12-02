@@ -12,15 +12,18 @@ import javax.swing.JDialog;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.JSpinner;
 import javax.swing.JTable;
 import javax.swing.JTextField;
+import javax.swing.SpinnerNumberModel;
 import javax.swing.table.DefaultTableModel;
 
 import com.uniajc.controlador.ControladorMateria;
 import com.uniajc.modelo.Materia;
+import com.uniajc.servicios.MateriaService;
 
 /**
- * Vista interactiva Swing para la gestión de Materias.
+ * Vista interactiva Swing para la gestión de Materias académicas.
  */
 public class VistaMateriaSwing extends JPanel {
 
@@ -31,10 +34,15 @@ public class VistaMateriaSwing extends JPanel {
     private DefaultTableModel modeloTabla;
     private JTextField textoBusqueda;
 
+    private JButton btnRegistrar;
+    private JButton btnEditar;
+    private JButton btnEliminar;
+
     private JDialog dialogoFormulario;
     private JTextField campoNombre;
-    private JTextField campoCreditos;
+    private JSpinner spinnerCreditos;
     private boolean modoEdicion;
+    private boolean soloLectura;
     private Materia materiaSeleccionada;
 
     public VistaMateriaSwing() {
@@ -48,28 +56,33 @@ public class VistaMateriaSwing extends JPanel {
     }
 
     private void initComponents() {
-        setLayout(new BorderLayout(10, 10));
+        setLayout(new BorderLayout(12, 12));
         setBackground(EstiloUniajc.COLOR_SECUNDARIO);
-        setBorder(BorderFactory.createEmptyBorder(15, 15, 15, 15));
+        setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
 
         textoBusqueda = new JTextField(22);
-        add(EstiloUniajc.crearPanelBusqueda("📚 Gestión de Materias", textoBusqueda, this::buscarMaterias),
+        add(EstiloUniajc.crearPanelBusqueda("Gestión de Materias", textoBusqueda, this::buscarMaterias),
                 BorderLayout.NORTH);
 
         modeloTabla = EstiloUniajc.crearModeloSoloLectura(COLUMNAS);
         tabla = EstiloUniajc.crearTablaEstilizada(modeloTabla);
+        EstiloUniajc.habilitarDobleClic(tabla, () -> {
+            if (!soloLectura) {
+                mostrarDialogoRegistro(true);
+            }
+        });
         add(EstiloUniajc.crearContenedorTabla(tabla), BorderLayout.CENTER);
         add(crearPanelBotones(), BorderLayout.SOUTH);
     }
 
     private JPanel crearPanelBotones() {
-        JPanel panel = new JPanel(new FlowLayout(FlowLayout.CENTER, 15, 15));
+        JPanel panel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 6));
         panel.setBackground(EstiloUniajc.COLOR_SECUNDARIO);
 
-        JButton btnRegistrar = EstiloUniajc.crearBoton("➕ Registrar", EstiloUniajc.COLOR_EXITO, 145);
+        btnRegistrar = EstiloUniajc.crearBoton("Nueva Materia", EstiloUniajc.COLOR_EXITO, 140);
         btnRegistrar.addActionListener(e -> mostrarDialogoRegistro(false));
 
-        JButton btnEditar = EstiloUniajc.crearBoton("✏ Editar", EstiloUniajc.COLOR_PRIMARIO, 130);
+        btnEditar = EstiloUniajc.crearBoton("Editar", EstiloUniajc.COLOR_PRIMARIO_CLARO, 110);
         btnEditar.addActionListener(e -> {
             if (tabla.getSelectedRow() >= 0) {
                 mostrarDialogoRegistro(true);
@@ -78,17 +91,28 @@ public class VistaMateriaSwing extends JPanel {
             }
         });
 
-        JButton btnEliminar = EstiloUniajc.crearBoton("🗑 Eliminar", EstiloUniajc.COLOR_ACENTO, 130);
+        btnEliminar = EstiloUniajc.crearBoton("Eliminar", EstiloUniajc.COLOR_ACENTO, 110);
         btnEliminar.addActionListener(e -> eliminarMateria());
 
-        JButton btnRefrescar = EstiloUniajc.crearBoton("🔄 Refrescar", EstiloUniajc.COLOR_NEUTRO, 130);
+        JButton btnExportar = EstiloUniajc.crearBoton("Exportar CSV", EstiloUniajc.COLOR_ADVERTENCIA, 125);
+        btnExportar.addActionListener(e -> EstiloUniajc.exportarTablaCsv(this, tabla, "materias_uniajc"));
+
+        JButton btnRefrescar = EstiloUniajc.crearBoton("Actualizar", EstiloUniajc.COLOR_NEUTRO, 115);
         btnRefrescar.addActionListener(e -> cargarMaterias());
 
         panel.add(btnRegistrar);
         panel.add(btnEditar);
         panel.add(btnEliminar);
+        panel.add(btnExportar);
         panel.add(btnRefrescar);
         return panel;
+    }
+
+    public void setSoloLectura(boolean soloLectura) {
+        this.soloLectura = soloLectura;
+        btnRegistrar.setVisible(!soloLectura);
+        btnEditar.setVisible(!soloLectura);
+        btnEliminar.setVisible(!soloLectura);
     }
 
     private void cargarInicialSilencioso() {
@@ -103,7 +127,7 @@ public class VistaMateriaSwing extends JPanel {
 
     public void cargarMaterias() {
         try {
-            poblarTabla(controlador.listarMaterias());
+            poblarTabla(controlador.filtrarMaterias(textoBusqueda.getText()));
         } catch (Exception ex) {
             EstiloUniajc.mostrarError(this, "Error al cargar materias: " + ex.getMessage());
         }
@@ -143,15 +167,15 @@ public class VistaMateriaSwing extends JPanel {
         }
 
         dialogoFormulario = EstiloUniajc.crearDialogoModal(this,
-                esEdicion ? "✏ Editar Materia" : "➕ Registrar Materia", 440, 270);
+                esEdicion ? "Editar Materia" : "Registrar Materia", 450, 280);
 
         JPanel panelFormulario = new JPanel(new GridBagLayout());
         panelFormulario.setBackground(Color.WHITE);
-        panelFormulario.setBorder(BorderFactory.createEmptyBorder(20, 30, 20, 30));
+        panelFormulario.setBorder(BorderFactory.createEmptyBorder(20, 28, 20, 28));
 
         GridBagConstraints gbc = EstiloUniajc.crearGbcFormulario();
         gbc.gridwidth = 2;
-        JLabel labelTitulo = new JLabel(esEdicion ? "✏ Actualizar Materia" : "➕ Nueva Materia");
+        JLabel labelTitulo = new JLabel(esEdicion ? "Actualizar Materia" : "Nueva Materia Académica");
         labelTitulo.setFont(EstiloUniajc.FUENTE_SUBTITULO);
         labelTitulo.setForeground(EstiloUniajc.COLOR_PRIMARIO);
         panelFormulario.add(labelTitulo, gbc);
@@ -160,29 +184,32 @@ public class VistaMateriaSwing extends JPanel {
         gbc.gridy++;
 
         campoNombre = new JTextField(20);
-        campoCreditos = new JTextField(10);
+        spinnerCreditos = new JSpinner(new SpinnerNumberModel(
+                3, MateriaService.CREDITOS_MINIMOS, MateriaService.CREDITOS_MAXIMOS, 1));
 
         EstiloUniajc.agregarFilaFormulario(panelFormulario, gbc, "Nombre:", campoNombre);
-        EstiloUniajc.agregarFilaFormulario(panelFormulario, gbc, "Créditos (1 - 10):", campoCreditos);
+        EstiloUniajc.agregarFilaFormulario(panelFormulario, gbc, "Créditos (1 - 10):", spinnerCreditos);
 
         if (esEdicion && materiaSeleccionada != null) {
             campoNombre.setText(materiaSeleccionada.getNombre());
-            campoCreditos.setText(String.valueOf(materiaSeleccionada.getCreditos()));
+            int creditos = Math.max(MateriaService.CREDITOS_MINIMOS,
+                    Math.min(MateriaService.CREDITOS_MAXIMOS, materiaSeleccionada.getCreditos()));
+            spinnerCreditos.setValue(creditos);
         }
 
         gbc.gridx = 0;
         gbc.gridwidth = 2;
-        JPanel panelBotones = new JPanel(new FlowLayout(FlowLayout.CENTER, 15, 10));
+        JPanel panelBotones = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 8));
         panelBotones.setBackground(Color.WHITE);
+
+        JButton btnCancelar = EstiloUniajc.crearBoton("Cancelar", EstiloUniajc.COLOR_NEUTRO, 115);
+        btnCancelar.addActionListener(e -> dialogoFormulario.dispose());
 
         JButton btnGuardar = EstiloUniajc.crearBoton("Guardar", EstiloUniajc.COLOR_EXITO, 120);
         btnGuardar.addActionListener(e -> guardarMateria());
 
-        JButton btnCancelar = EstiloUniajc.crearBoton("Cancelar", EstiloUniajc.COLOR_NEUTRO, 120);
-        btnCancelar.addActionListener(e -> dialogoFormulario.dispose());
-
-        panelBotones.add(btnGuardar);
         panelBotones.add(btnCancelar);
+        panelBotones.add(btnGuardar);
         panelFormulario.add(panelBotones, gbc);
 
         dialogoFormulario.add(panelFormulario);
@@ -192,19 +219,7 @@ public class VistaMateriaSwing extends JPanel {
     private void guardarMateria() {
         try {
             materiaSeleccionada.setNombre(campoNombre.getText().trim());
-            String creditosTexto = campoCreditos.getText().trim();
-            if (creditosTexto.isEmpty()) {
-                EstiloUniajc.mostrarAdvertencia(dialogoFormulario, "Debe ingresar la cantidad de créditos.");
-                return;
-            }
-            int creditos;
-            try {
-                creditos = Integer.parseInt(creditosTexto);
-            } catch (NumberFormatException ex) {
-                EstiloUniajc.mostrarAdvertencia(dialogoFormulario, "Los créditos deben ser un número entero entre 1 y 10.");
-                return;
-            }
-            materiaSeleccionada.setCreditos(creditos);
+            materiaSeleccionada.setCreditos((Integer) spinnerCreditos.getValue());
 
             if (modoEdicion) {
                 controlador.actualizarMateria(materiaSeleccionada);

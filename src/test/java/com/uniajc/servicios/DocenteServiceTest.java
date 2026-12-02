@@ -63,6 +63,16 @@ public class DocenteServiceTest {
 
         servicio.eliminarDocente(1);
         assertTrue(servicio.obtenerTodosLosDocentes().isEmpty());
+
+        Docente otro = new Docente("Carlos Ruiz", "Arquitectura", "cruiz@uniajc.edu.co");
+        servicio.registrar(otro);
+        assertEquals(1, servicio.obtenerTodos().size());
+        assertTrue(servicio.buscarPorId(otro.getId()).isPresent());
+        otro.setEspecialidad("Microservicios");
+        servicio.actualizar(otro);
+        assertEquals("Microservicios", servicio.buscarPorId(otro.getId()).orElseThrow().getEspecialidad());
+        servicio.eliminar(otro.getId());
+        assertTrue(servicio.obtenerTodos().isEmpty());
     }
 
     private static class FakeDocenteDao extends DocenteDao {

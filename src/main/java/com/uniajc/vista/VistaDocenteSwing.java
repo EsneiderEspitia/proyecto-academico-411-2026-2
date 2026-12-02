@@ -24,18 +24,23 @@ import com.uniajc.modelo.Docente;
  */
 public class VistaDocenteSwing extends JPanel {
 
-    private static final String[] COLUMNAS = {"ID", "Nombre", "Especialidad", "Email"};
+    private static final String[] COLUMNAS = {"ID", "Nombre", "Especialidad", "Correo"};
 
     private final ControladorDocente controlador;
     private JTable tabla;
     private DefaultTableModel modeloTabla;
     private JTextField textoBusqueda;
 
+    private JButton btnRegistrar;
+    private JButton btnEditar;
+    private JButton btnEliminar;
+
     private JDialog dialogoFormulario;
     private JTextField campoNombre;
     private JTextField campoEspecialidad;
     private JTextField campoEmail;
     private boolean modoEdicion;
+    private boolean soloLectura;
     private Docente docenteSeleccionado;
 
     public VistaDocenteSwing() {
@@ -49,28 +54,33 @@ public class VistaDocenteSwing extends JPanel {
     }
 
     private void initComponents() {
-        setLayout(new BorderLayout(10, 10));
+        setLayout(new BorderLayout(12, 12));
         setBackground(EstiloUniajc.COLOR_SECUNDARIO);
-        setBorder(BorderFactory.createEmptyBorder(15, 15, 15, 15));
+        setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
 
         textoBusqueda = new JTextField(22);
-        add(EstiloUniajc.crearPanelBusqueda("👨‍🏫 Gestión de Docentes", textoBusqueda, this::buscarDocentes),
+        add(EstiloUniajc.crearPanelBusqueda("Gestión de Docentes", textoBusqueda, this::buscarDocentes),
                 BorderLayout.NORTH);
 
         modeloTabla = EstiloUniajc.crearModeloSoloLectura(COLUMNAS);
         tabla = EstiloUniajc.crearTablaEstilizada(modeloTabla);
+        EstiloUniajc.habilitarDobleClic(tabla, () -> {
+            if (!soloLectura) {
+                mostrarDialogoRegistro(true);
+            }
+        });
         add(EstiloUniajc.crearContenedorTabla(tabla), BorderLayout.CENTER);
         add(crearPanelBotones(), BorderLayout.SOUTH);
     }
 
     private JPanel crearPanelBotones() {
-        JPanel panel = new JPanel(new FlowLayout(FlowLayout.CENTER, 15, 15));
+        JPanel panel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 6));
         panel.setBackground(EstiloUniajc.COLOR_SECUNDARIO);
 
-        JButton btnRegistrar = EstiloUniajc.crearBoton("➕ Registrar", EstiloUniajc.COLOR_EXITO, 145);
+        btnRegistrar = EstiloUniajc.crearBoton("Nuevo Docente", EstiloUniajc.COLOR_EXITO, 140);
         btnRegistrar.addActionListener(e -> mostrarDialogoRegistro(false));
 
-        JButton btnEditar = EstiloUniajc.crearBoton("✏ Editar", EstiloUniajc.COLOR_PRIMARIO, 130);
+        btnEditar = EstiloUniajc.crearBoton("Editar", EstiloUniajc.COLOR_PRIMARIO_CLARO, 110);
         btnEditar.addActionListener(e -> {
             if (tabla.getSelectedRow() >= 0) {
                 mostrarDialogoRegistro(true);
@@ -79,17 +89,28 @@ public class VistaDocenteSwing extends JPanel {
             }
         });
 
-        JButton btnEliminar = EstiloUniajc.crearBoton("🗑 Eliminar", EstiloUniajc.COLOR_ACENTO, 130);
+        btnEliminar = EstiloUniajc.crearBoton("Eliminar", EstiloUniajc.COLOR_ACENTO, 110);
         btnEliminar.addActionListener(e -> eliminarDocente());
 
-        JButton btnRefrescar = EstiloUniajc.crearBoton("🔄 Refrescar", EstiloUniajc.COLOR_NEUTRO, 130);
+        JButton btnExportar = EstiloUniajc.crearBoton("Exportar CSV", EstiloUniajc.COLOR_ADVERTENCIA, 125);
+        btnExportar.addActionListener(e -> EstiloUniajc.exportarTablaCsv(this, tabla, "docentes_uniajc"));
+
+        JButton btnRefrescar = EstiloUniajc.crearBoton("Actualizar", EstiloUniajc.COLOR_NEUTRO, 115);
         btnRefrescar.addActionListener(e -> cargarDocentes());
 
         panel.add(btnRegistrar);
         panel.add(btnEditar);
         panel.add(btnEliminar);
+        panel.add(btnExportar);
         panel.add(btnRefrescar);
         return panel;
+    }
+
+    public void setSoloLectura(boolean soloLectura) {
+        this.soloLectura = soloLectura;
+        btnRegistrar.setVisible(!soloLectura);
+        btnEditar.setVisible(!soloLectura);
+        btnEliminar.setVisible(!soloLectura);
     }
 
     private void cargarInicialSilencioso() {
@@ -104,7 +125,7 @@ public class VistaDocenteSwing extends JPanel {
 
     public void cargarDocentes() {
         try {
-            poblarTabla(controlador.listarDocentes());
+            poblarTabla(controlador.filtrarDocentes(textoBusqueda.getText()));
         } catch (Exception ex) {
             EstiloUniajc.mostrarError(this, "Error al cargar docentes: " + ex.getMessage());
         }
@@ -144,15 +165,15 @@ public class VistaDocenteSwing extends JPanel {
         }
 
         dialogoFormulario = EstiloUniajc.crearDialogoModal(this,
-                esEdicion ? "✏ Editar Docente" : "➕ Registrar Docente", 460, 310);
+                esEdicion ? "Editar Docente" : "Registrar Docente", 460, 320);
 
         JPanel panelFormulario = new JPanel(new GridBagLayout());
         panelFormulario.setBackground(Color.WHITE);
-        panelFormulario.setBorder(BorderFactory.createEmptyBorder(20, 30, 20, 30));
+        panelFormulario.setBorder(BorderFactory.createEmptyBorder(20, 28, 20, 28));
 
         GridBagConstraints gbc = EstiloUniajc.crearGbcFormulario();
         gbc.gridwidth = 2;
-        JLabel labelTitulo = new JLabel(esEdicion ? "✏ Actualizar Datos del Docente" : "➕ Nuevo Docente");
+        JLabel labelTitulo = new JLabel(esEdicion ? "Actualizar Datos del Docente" : "Nuevo Docente");
         labelTitulo.setFont(EstiloUniajc.FUENTE_SUBTITULO);
         labelTitulo.setForeground(EstiloUniajc.COLOR_PRIMARIO);
         panelFormulario.add(labelTitulo, gbc);
@@ -166,7 +187,7 @@ public class VistaDocenteSwing extends JPanel {
 
         EstiloUniajc.agregarFilaFormulario(panelFormulario, gbc, "Nombre:", campoNombre);
         EstiloUniajc.agregarFilaFormulario(panelFormulario, gbc, "Especialidad:", campoEspecialidad);
-        EstiloUniajc.agregarFilaFormulario(panelFormulario, gbc, "Email:", campoEmail);
+        EstiloUniajc.agregarFilaFormulario(panelFormulario, gbc, "Correo:", campoEmail);
 
         if (esEdicion && docenteSeleccionado != null) {
             campoNombre.setText(docenteSeleccionado.getNombre());
@@ -176,17 +197,17 @@ public class VistaDocenteSwing extends JPanel {
 
         gbc.gridx = 0;
         gbc.gridwidth = 2;
-        JPanel panelBotones = new JPanel(new FlowLayout(FlowLayout.CENTER, 15, 10));
+        JPanel panelBotones = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 8));
         panelBotones.setBackground(Color.WHITE);
+
+        JButton btnCancelar = EstiloUniajc.crearBoton("Cancelar", EstiloUniajc.COLOR_NEUTRO, 115);
+        btnCancelar.addActionListener(e -> dialogoFormulario.dispose());
 
         JButton btnGuardar = EstiloUniajc.crearBoton("Guardar", EstiloUniajc.COLOR_EXITO, 120);
         btnGuardar.addActionListener(e -> guardarDocente());
 
-        JButton btnCancelar = EstiloUniajc.crearBoton("Cancelar", EstiloUniajc.COLOR_NEUTRO, 120);
-        btnCancelar.addActionListener(e -> dialogoFormulario.dispose());
-
-        panelBotones.add(btnGuardar);
         panelBotones.add(btnCancelar);
+        panelBotones.add(btnGuardar);
         panelFormulario.add(panelBotones, gbc);
 
         dialogoFormulario.add(panelFormulario);

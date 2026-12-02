@@ -8,34 +8,35 @@ import com.uniajc.modelo.Docente;
 
 /**
  * Servicio con la lógica de negocio y validaciones para Docentes.
+ * Mantiene compatibilidad tanto con ControladorDocente como con DocenteController.
  */
 public class DocenteService {
 
     private final DocenteDao docenteDao;
 
     public DocenteService() {
-        this.docenteDao = new DocenteDao();
+        this(new DocenteDao());
     }
 
     public DocenteService(DocenteDao docenteDao) {
         this.docenteDao = docenteDao;
     }
 
-    public void registrarDocente(Docente docente) {
+    public void registrar(Docente docente) {
         validarDocente(docente, false);
         if (docenteDao != null) {
             docenteDao.guardar(docente);
         }
     }
 
-    public List<Docente> obtenerTodosLosDocentes() {
+    public List<Docente> obtenerTodos() {
         if (docenteDao == null) {
             return List.of();
         }
         return docenteDao.obtenerTodos();
     }
 
-    public Optional<Docente> buscarDocentePorId(int id) {
+    public Optional<Docente> buscarPorId(int id) {
         ValidacionHelper.validarIdPositivo(id, "docente");
         if (docenteDao == null) {
             return Optional.empty();
@@ -43,7 +44,7 @@ public class DocenteService {
         return docenteDao.buscarPorId(id);
     }
 
-    public Optional<Docente> buscarDocentePorEmail(String email) {
+    public Optional<Docente> buscarPorEmail(String email) {
         String emailValido = ValidacionHelper.validarEmail(email);
         if (docenteDao == null) {
             return Optional.empty();
@@ -51,7 +52,7 @@ public class DocenteService {
         return docenteDao.buscarPorEmail(emailValido);
     }
 
-    public void actualizarDocente(Docente docente) {
+    public void actualizar(Docente docente) {
         if (docente == null || docente.getId() <= 0) {
             throw new IllegalArgumentException("Docente inválido para actualización.");
         }
@@ -64,7 +65,7 @@ public class DocenteService {
         }
     }
 
-    public void eliminarDocente(int id) {
+    public void eliminar(int id) {
         ValidacionHelper.validarIdPositivo(id, "docente");
         if (docenteDao != null) {
             if (docenteDao.buscarPorId(id).isEmpty()) {
@@ -72,6 +73,30 @@ public class DocenteService {
             }
             docenteDao.eliminar(id);
         }
+    }
+
+    public void registrarDocente(Docente docente) {
+        registrar(docente);
+    }
+
+    public List<Docente> obtenerTodosLosDocentes() {
+        return obtenerTodos();
+    }
+
+    public Optional<Docente> buscarDocentePorId(int id) {
+        return buscarPorId(id);
+    }
+
+    public Optional<Docente> buscarDocentePorEmail(String email) {
+        return buscarPorEmail(email);
+    }
+
+    public void actualizarDocente(Docente docente) {
+        actualizar(docente);
+    }
+
+    public void eliminarDocente(int id) {
+        eliminar(id);
     }
 
     public void validarDocente(Docente docente, boolean esEdicion) {

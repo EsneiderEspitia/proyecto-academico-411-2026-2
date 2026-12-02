@@ -77,17 +77,23 @@ ON CONFLICT (username) DO NOTHING;
 -- ============================================================================
 
 CREATE OR REPLACE FUNCTION "practica-mvc".fn_listar_estudiantes_combo()
-RETURNS TABLE (id INT, nombre TEXT, email VARCHAR) AS $$
+RETURNS TABLE (id INT, nombre TEXT, email VARCHAR)
+LANGUAGE plpgsql
+SET search_path = "practica-mvc", pg_temp
+AS $$
 BEGIN
     RETURN QUERY
     SELECT e.id, (e.name || ' ' || e.lastname)::TEXT AS nombre, e.email
     FROM "practica-mvc".estudiantes e
     ORDER BY e.name ASC, e.lastname ASC;
 END;
-$$ LANGUAGE plpgsql;
+$$;
 
 CREATE OR REPLACE FUNCTION "practica-mvc".fn_listar_grupos_combo()
-RETURNS TABLE (id INT, descripcion TEXT) AS $$
+RETURNS TABLE (id INT, descripcion TEXT)
+LANGUAGE plpgsql
+SET search_path = "practica-mvc", pg_temp
+AS $$
 BEGIN
     RETURN QUERY
     SELECT g.id, (m.name || ' - Aula: ' || g.classroom || ' (' || g.schedule || ')')::TEXT AS descripcion
@@ -95,27 +101,33 @@ BEGIN
     INNER JOIN "practica-mvc".materias m ON g.id_materia = m.id
     ORDER BY m.name ASC, g.id ASC;
 END;
-$$ LANGUAGE plpgsql;
+$$;
 
 CREATE OR REPLACE FUNCTION "practica-mvc".fn_listar_materias_combo()
-RETURNS TABLE (id INT, nombre TEXT) AS $$
+RETURNS TABLE (id INT, nombre TEXT)
+LANGUAGE plpgsql
+SET search_path = "practica-mvc", pg_temp
+AS $$
 BEGIN
     RETURN QUERY
     SELECT m.id, (m.name || ' (' || m.credits || ' créditos)')::TEXT AS nombre
     FROM "practica-mvc".materias m
     ORDER BY m.name ASC;
 END;
-$$ LANGUAGE plpgsql;
+$$;
 
 CREATE OR REPLACE FUNCTION "practica-mvc".fn_listar_docentes_combo()
-RETURNS TABLE (id INT, nombre TEXT) AS $$
+RETURNS TABLE (id INT, nombre TEXT)
+LANGUAGE plpgsql
+SET search_path = "practica-mvc", pg_temp
+AS $$
 BEGIN
     RETURN QUERY
     SELECT d.id, (d.name || ' - ' || d.specialty)::TEXT AS nombre
     FROM "practica-mvc".docentes d
     ORDER BY d.name ASC;
 END;
-$$ LANGUAGE plpgsql;
+$$;
 
 CREATE OR REPLACE FUNCTION "practica-mvc".fn_listar_inscripciones_detalle()
 RETURNS TABLE (
@@ -127,7 +139,10 @@ RETURNS TABLE (
     created_at TIMESTAMP,
     nombre_estudiante TEXT,
     detalle_grupo TEXT
-) AS $$
+)
+LANGUAGE plpgsql
+SET search_path = "practica-mvc", pg_temp
+AS $$
 BEGIN
     RETURN QUERY
     SELECT i.id, i.id_estudiante, i.id_grupo, i.final_grade, i.status, i.created_at,
@@ -139,7 +154,7 @@ BEGIN
     LEFT JOIN "practica-mvc".materias m ON g.id_materia = m.id
     ORDER BY i.id ASC;
 END;
-$$ LANGUAGE plpgsql;
+$$;
 
 CREATE OR REPLACE FUNCTION "practica-mvc".fn_autenticar_usuario(
     p_username VARCHAR,
@@ -153,7 +168,10 @@ RETURNS TABLE (
     algoritmo VARCHAR,
     rol VARCHAR,
     activo BOOLEAN
-) AS $$
+)
+LANGUAGE plpgsql
+SET search_path = "practica-mvc", pg_temp
+AS $$
 BEGIN
     RETURN QUERY
     SELECT u.id, u.username, u.nombre_completo, u.email, u.algoritmo, u.rol, u.activo
@@ -162,13 +180,14 @@ BEGIN
       AND u.password_hash = p_password_hash
       AND u.activo = TRUE;
 END;
-$$ LANGUAGE plpgsql;
+$$;
 
 CREATE OR REPLACE PROCEDURE "practica-mvc".sp_registrar_calificacion(
     IN p_id_inscripcion INT,
     IN p_nota DECIMAL(5,2)
 )
 LANGUAGE plpgsql
+SET search_path = "practica-mvc", pg_temp
 AS $$
 DECLARE
     v_nuevo_estado VARCHAR(20);

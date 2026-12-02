@@ -8,6 +8,7 @@ import com.uniajc.modelo.Materia;
 
 /**
  * Servicio con la lógica de negocio y validaciones para Materias.
+ * Mantiene compatibilidad tanto con ControladorMateria como con MateriaController.
  */
 public class MateriaService {
 
@@ -17,28 +18,28 @@ public class MateriaService {
     private final MateriaDao materiaDao;
 
     public MateriaService() {
-        this.materiaDao = new MateriaDao();
+        this(new MateriaDao());
     }
 
     public MateriaService(MateriaDao materiaDao) {
         this.materiaDao = materiaDao;
     }
 
-    public void registrarMateria(Materia materia) {
+    public void registrar(Materia materia) {
         validarMateria(materia, false);
         if (materiaDao != null) {
             materiaDao.guardar(materia);
         }
     }
 
-    public List<Materia> obtenerTodasLasMaterias() {
+    public List<Materia> obtenerTodas() {
         if (materiaDao == null) {
             return List.of();
         }
         return materiaDao.obtenerTodos();
     }
 
-    public Optional<Materia> buscarMateriaPorId(int id) {
+    public Optional<Materia> buscarPorId(int id) {
         ValidacionHelper.validarIdPositivo(id, "materia");
         if (materiaDao == null) {
             return Optional.empty();
@@ -46,7 +47,7 @@ public class MateriaService {
         return materiaDao.buscarPorId(id);
     }
 
-    public void actualizarMateria(Materia materia) {
+    public void actualizar(Materia materia) {
         if (materia == null || materia.getId() <= 0) {
             throw new IllegalArgumentException("Materia inválida para actualización.");
         }
@@ -59,7 +60,7 @@ public class MateriaService {
         }
     }
 
-    public void eliminarMateria(int id) {
+    public void eliminar(int id) {
         ValidacionHelper.validarIdPositivo(id, "materia");
         if (materiaDao != null) {
             if (materiaDao.buscarPorId(id).isEmpty()) {
@@ -67,6 +68,26 @@ public class MateriaService {
             }
             materiaDao.eliminar(id);
         }
+    }
+
+    public void registrarMateria(Materia materia) {
+        registrar(materia);
+    }
+
+    public List<Materia> obtenerTodasLasMaterias() {
+        return obtenerTodas();
+    }
+
+    public Optional<Materia> buscarMateriaPorId(int id) {
+        return buscarPorId(id);
+    }
+
+    public void actualizarMateria(Materia materia) {
+        actualizar(materia);
+    }
+
+    public void eliminarMateria(int id) {
+        eliminar(id);
     }
 
     public void validarMateria(Materia materia, boolean esEdicion) {

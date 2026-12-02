@@ -12,7 +12,7 @@ import com.uniajc.vista.VistaPrincipalSwing;
 
 /**
  * Punto de entrada principal para la aplicación del Sistema de Gestión Académica UNIAJC.
- * Inicia la interfaz gráfica Swing por defecto, o la interfaz de consola Scanner con --consola.
+ * Inicia la interfaz gráfica Swing con autenticación por defecto, o la interfaz de consola con --consola.
  */
 public class Main {
 
@@ -40,15 +40,20 @@ public class Main {
         } catch (Exception ignored) {
         }
 
-        SwingUtilities.invokeLater(() -> {
-            VistaLoginSwing login = new VistaLoginSwing();
-            login.setVisible(true);
-            if (login.isAccesoPermitido()) {
-                VistaPrincipalSwing ventana = new VistaPrincipalSwing(login.getUsuarioAutenticado());
-                ventana.setVisible(true);
-            } else {
-                ConexionDatabase.closeConnection();
-            }
-        });
+        SwingUtilities.invokeLater(Main::abrirFlujoSwing);
+    }
+
+    private static void abrirFlujoSwing() {
+        VistaLoginSwing login = new VistaLoginSwing();
+        login.setVisible(true);
+
+        if (login.isAccesoPermitido()) {
+            VistaPrincipalSwing ventana = new VistaPrincipalSwing(
+                    login.getUsuarioAutenticado(),
+                    () -> SwingUtilities.invokeLater(Main::abrirFlujoSwing));
+            ventana.setVisible(true);
+        } else {
+            ConexionDatabase.closeConnection();
+        }
     }
 }
