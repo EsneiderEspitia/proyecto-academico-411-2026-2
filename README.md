@@ -41,8 +41,8 @@ Sistema de gestión académica desarrollado en **Java 17** con arquitectura en c
 - Funciones y procedimientos almacenados para combos y reglas de negocio (ej. `fn_listar_estudiantes_combo()`, `fn_listar_grupos_combo()`, `fn_listar_materias_combo()`).
 
 ### 8. Interfaces (Swing y Consola)
-- **Interfaz Gráfica (Swing):** Se inicia al ejecutar `Main` (`VistaPrincipalSwing` con navegación lateral hacia `Inicio`, `Docentes` y `Materias`), además de contar con paneles adicionales (`VistaEstudianteSwing`, `VistaGrupoSwing`, `VistaInscripcionSwing`, `VistaUsuarioSwing`, `VistaLoginSwing`).
-- **Vistas de Consola (`Scanner`):** Disponibles en `VistaPrincipalConsola` y sus submódulos (`VistaEstudiante`, `VistaDocente`, `VistaMateria`, `VistaGrupo`, `VistaInscripcion`, `VistaUsuario`).
+- **Interfaz Gráfica (Swing):** Se inicia por defecto al ejecutar `Main` (`VistaLoginSwing` -> `VistaPrincipalSwing` con Dashboard KPI en tiempo real, menú lateral para los 6 módulos, control de acceso por rol `ADMIN`/`DOCENTE`/`ESTUDIANTE`, búsqueda en vivo, doble clic para editar, exportación CSV y cierre de sesión).
+- **Interfaz de Consola (`Scanner`):** Se inicia pasando `--consola` o `--cli` como argumento (o automáticamente en entornos *headless*).
 
 ---
 
@@ -106,7 +106,7 @@ classDiagram
 
 ## Estructura del Proyecto
 
-- `com.uniajc.Main`: Punto de entrada de la interfaz gráfica Swing (`VistaPrincipalSwing`) e inicialización de conexión JDBC.
+- `com.uniajc.Main`: Punto de entrada (Swing con autenticación por defecto, consola con `--consola` / `--cli`).
 - `com.uniajc.modelo`: Entidades (`Estudiante`, `Docente`, `Materia`, `Grupo`, `Inscripcion`, `Usuario`).
 - `com.uniajc.dao`: Persistencia JDBC (`*Dao`, `JdbcHelper`).
 - `com.uniajc.servicios`: Lógica de negocio y validaciones (`*Service`, `ValidacionHelper`).
@@ -135,4 +135,8 @@ classDiagram
      ```bash
      mvn -DskipTests package
      java -jar target/academico41120262-1.0-SNAPSHOT.jar
+     ```
+   - Modo consola (`Scanner`):
+     ```bash
+     mvn compile exec:java -Dexec.args="--consola"
      ```
