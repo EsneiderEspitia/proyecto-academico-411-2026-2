@@ -42,6 +42,7 @@ import javax.swing.filechooser.FileNameExtensionFilter;
 import javax.swing.plaf.basic.BasicButtonUI;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
+import javax.swing.table.JTableHeader;
 import javax.swing.table.TableModel;
 
 import com.uniajc.db.ConexionDatabase;
@@ -179,11 +180,30 @@ public final class EstiloUniajc {
         tabla.setSelectionBackground(new Color(219, 234, 254));
         tabla.setSelectionForeground(COLOR_TEXTO);
 
-        tabla.getTableHeader().setFont(FUENTE_HEADER_TABLA);
-        tabla.getTableHeader().setBackground(COLOR_PRIMARIO);
-        tabla.getTableHeader().setForeground(Color.WHITE);
-        tabla.getTableHeader().setPreferredSize(new Dimension(0, 34));
-        tabla.getTableHeader().setReorderingAllowed(false);
+        JTableHeader header = tabla.getTableHeader();
+        header.setFont(FUENTE_HEADER_TABLA);
+        header.setBackground(new Color(226, 232, 240));
+        header.setForeground(Color.BLACK);
+        header.setOpaque(true);
+        header.setPreferredSize(new Dimension(0, 36));
+        header.setReorderingAllowed(false);
+        header.setDefaultRenderer(new DefaultTableCellRenderer() {
+            @Override
+            public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected,
+                    boolean hasFocus, int row, int column) {
+                JLabel label = (JLabel) super.getTableCellRendererComponent(
+                        table, value, isSelected, hasFocus, row, column);
+                label.setFont(FUENTE_HEADER_TABLA);
+                label.setBackground(new Color(226, 232, 240));
+                label.setForeground(Color.BLACK);
+                label.setOpaque(true);
+                label.setHorizontalAlignment(SwingConstants.LEFT);
+                label.setBorder(BorderFactory.createCompoundBorder(
+                        BorderFactory.createMatteBorder(0, 0, 2, 1, new Color(203, 213, 225)),
+                        BorderFactory.createEmptyBorder(0, 8, 0, 8)));
+                return label;
+            }
+        });
 
         tabla.setDefaultRenderer(Object.class, new DefaultTableCellRenderer() {
             @Override
