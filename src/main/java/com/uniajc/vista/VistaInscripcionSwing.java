@@ -40,6 +40,10 @@ public class VistaInscripcionSwing extends JPanel implements ActionListener {
     private JTable tabla;
     private DefaultTableModel modeloTabla;
     private JTextField textoBusqueda;
+    private JButton botonRegistrar;
+    private JButton botonEditar;
+    private JButton botonCalificarSp;
+    private JButton botonEliminar;
 
     private JDialog dialogoFormulario;
     private JComboBox<ComboItem> comboEstudiantes;
@@ -47,6 +51,7 @@ public class VistaInscripcionSwing extends JPanel implements ActionListener {
     private JTextField campoNotaFinal;
     private JComboBox<String> comboEstado;
     private boolean modoEdicion;
+    private boolean soloLectura;
     private Inscripcion inscripcionSeleccionada;
 
     public VistaInscripcionSwing() {
@@ -64,29 +69,35 @@ public class VistaInscripcionSwing extends JPanel implements ActionListener {
     }
 
     private void initComponents() {
-        setLayout(new BorderLayout(10, 10));
+        setLayout(new BorderLayout(12, 12));
         setBackground(EstiloUniajc.COLOR_SECUNDARIO);
-        setBorder(BorderFactory.createEmptyBorder(15, 15, 15, 15));
+        setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
 
         textoBusqueda = new JTextField(22);
         add(EstiloUniajc.crearPanelBusqueda(
-                "📝 Gestión de Inscripciones y Calificaciones", textoBusqueda, this::buscarInscripciones),
+                "Gestión de Inscripciones y Calificaciones", textoBusqueda, this::buscarInscripciones),
                 BorderLayout.NORTH);
 
         modeloTabla = EstiloUniajc.crearModeloSoloLectura(COLUMNAS);
         tabla = EstiloUniajc.crearTablaEstilizada(modeloTabla);
+        EstiloUniajc.aplicarBadgeEstado(tabla, 6);
+        EstiloUniajc.habilitarDobleClic(tabla, () -> {
+            if (!soloLectura) {
+                mostrarDialogoRegistro(true);
+            }
+        });
         add(EstiloUniajc.crearContenedorTabla(tabla), BorderLayout.CENTER);
         add(crearPanelBotones(), BorderLayout.SOUTH);
     }
 
     private JPanel crearPanelBotones() {
-        JPanel panel = new JPanel(new FlowLayout(FlowLayout.CENTER, 15, 15));
+        JPanel panel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 6));
         panel.setBackground(EstiloUniajc.COLOR_SECUNDARIO);
 
-        JButton botonRegistrar = EstiloUniajc.crearBoton("➕ Inscribir Alumno", EstiloUniajc.COLOR_EXITO, 155);
+        botonRegistrar = EstiloUniajc.crearBoton("Inscribir Alumno", EstiloUniajc.COLOR_EXITO, 145);
         botonRegistrar.addActionListener(e -> mostrarDialogoRegistro(false));
 
-        JButton botonEditar = EstiloUniajc.crearBoton("✏ Editar", EstiloUniajc.COLOR_PRIMARIO, 120);
+        botonEditar = EstiloUniajc.crearBoton("Editar", EstiloUniajc.COLOR_PRIMARIO_CLARO, 100);
         botonEditar.addActionListener(e -> {
             if (tabla.getSelectedRow() >= 0) {
                 mostrarDialogoRegistro(true);
@@ -95,22 +106,34 @@ public class VistaInscripcionSwing extends JPanel implements ActionListener {
             }
         });
 
-        JButton botonCalificarSp = EstiloUniajc.crearBoton("⭐ Calificar (SP)", EstiloUniajc.COLOR_ADVERTENCIA, 145);
+        botonCalificarSp = EstiloUniajc.crearBoton("Calificar (SP)", EstiloUniajc.COLOR_ADVERTENCIA, 130);
         botonCalificarSp.addActionListener(e -> calificarRapidoConProcedimiento());
 
-        JButton botonEliminar = EstiloUniajc.crearBoton("🗑 Eliminar", EstiloUniajc.COLOR_ACENTO, 125);
+        botonEliminar = EstiloUniajc.crearBoton("Eliminar", EstiloUniajc.COLOR_ACENTO, 105);
         botonEliminar.addActionListener(e -> eliminarInscripcion());
 
-        JButton botonActualizar = EstiloUniajc.crearBoton("🔄 Refrescar", EstiloUniajc.COLOR_NEUTRO, 125);
+        JButton botonExportar = EstiloUniajc.crearBoton("Exportar CSV", new Color(13, 148, 136), 120);
+        botonExportar.addActionListener(e -> EstiloUniajc.exportarTablaCsv(this, tabla, "inscripciones_uniajc"));
+
+        JButton botonActualizar = EstiloUniajc.crearBoton("Actualizar", EstiloUniajc.COLOR_NEUTRO, 110);
         botonActualizar.addActionListener(e -> cargarInscripciones());
 
         panel.add(botonRegistrar);
         panel.add(botonEditar);
         panel.add(botonCalificarSp);
         panel.add(botonEliminar);
+        panel.add(botonExportar);
         panel.add(botonActualizar);
 
         return panel;
+    }
+
+    public void setSoloLectura(boolean soloLectura) {
+        this.soloLectura = soloLectura;
+        botonRegistrar.setVisible(!soloLectura);
+        botonEditar.setVisible(!soloLectura);
+        botonCalificarSp.setVisible(!soloLectura);
+        botonEliminar.setVisible(!soloLectura);
     }
 
     private void cargarInicialSilencioso() {
@@ -125,7 +148,7 @@ public class VistaInscripcionSwing extends JPanel implements ActionListener {
 
     public void cargarInscripciones() {
         try {
-            poblarTabla(controlador.listarInscripciones());
+            poblarTabla(controlador.filtrarInscripciones(textoBusqueda.getText()));
         } catch (Exception ex) {
             EstiloUniajc.mostrarError(this, "Error al cargar inscripciones: " + ex.getMessage());
         }

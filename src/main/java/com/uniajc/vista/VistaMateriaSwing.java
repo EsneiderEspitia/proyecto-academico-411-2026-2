@@ -2,258 +2,258 @@ package com.uniajc.vista;
 
 import java.awt.BorderLayout;
 import java.awt.Color;
-import java.awt.Dimension;
 import java.awt.FlowLayout;
-import java.awt.Font;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
-import java.awt.Insets;
-
+import java.util.List;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JDialog;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
-import javax.swing.JScrollPane;
 import javax.swing.JSpinner;
 import javax.swing.JTable;
 import javax.swing.JTextField;
-import javax.swing.ListSelectionModel;
 import javax.swing.SpinnerNumberModel;
 import javax.swing.table.DefaultTableModel;
 
-import com.uniajc.controlador.MateriaController;
-import com.uniajc.dao.MateriaDao;
+import com.uniajc.controlador.ControladorMateria;
 import com.uniajc.modelo.Materia;
 import com.uniajc.servicios.MateriaService;
 
+/**
+ * Vista interactiva Swing para la gestión de Materias académicas.
+ */
 public class VistaMateriaSwing extends JPanel {
-    private static final Color AZUL = new Color(37, 99, 235);
-    private static final Color ROJO = new Color(220, 38, 38);
-    private static final Color VERDE = new Color(22, 163, 74);
-    private static final Color FONDO = new Color(248, 250, 252);
 
-    private final MateriaController controller =
-            new MateriaController(new MateriaService(new MateriaDao()));
+    private static final String[] COLUMNAS = {"ID", "Nombre de Materia", "Créditos"};
 
-    private final DefaultTableModel modelo =
-            new DefaultTableModel(new Object[]{"ID", "Nombre", "Creditos"}, 0) {
-                @Override
-                public boolean isCellEditable(int row, int column) {
-                    return false;
-                }
-            };
+    private final ControladorMateria controlador;
     private JTable tabla;
-    private JTextField busqueda;
-    private JDialog dialogo;
-    private JTextField nombre;
-    private JSpinner creditos;
+    private DefaultTableModel modeloTabla;
+    private JTextField textoBusqueda;
+
+    private JButton btnRegistrar;
+    private JButton btnEditar;
+    private JButton btnEliminar;
+
+    private JDialog dialogoFormulario;
+    private JTextField campoNombre;
+    private JSpinner spinnerCreditos;
     private boolean modoEdicion;
-    private Materia seleccionada;
+    private boolean soloLectura;
+    private Materia materiaSeleccionada;
 
     public VistaMateriaSwing() {
+        this(new ControladorMateria());
+    }
+
+    public VistaMateriaSwing(ControladorMateria controlador) {
+        this.controlador = controlador;
+        initComponents();
+        cargarInicialSilencioso();
+    }
+
+    private void initComponents() {
         setLayout(new BorderLayout(12, 12));
-        setBackground(FONDO);
-        setBorder(BorderFactory.createEmptyBorder(18, 18, 18, 18));
-        add(crearBusqueda(), BorderLayout.NORTH);
-        add(crearTabla(), BorderLayout.CENTER);
-        add(crearAcciones(), BorderLayout.SOUTH);
-        cargar();
-    }
+        setBackground(EstiloUniajc.COLOR_SECUNDARIO);
+        setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
 
-    private JPanel crearBusqueda() {
-        JPanel panel = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 8));
-        panel.setBackground(FONDO);
-        panel.add(new JLabel("Buscar materia:"));
-        busqueda = new JTextField(28);
-        busqueda.setPreferredSize(new Dimension(280, 34));
-        busqueda.setFont(new Font("Segoe UI", Font.PLAIN, 13));
-        busqueda.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(new Color(148, 163, 184)),
-                BorderFactory.createEmptyBorder(5, 8, 5, 8)));
-        panel.add(busqueda);
-        JButton buscar = boton("Buscar", AZUL);
-        buscar.addActionListener(event -> cargar());
-        panel.add(buscar);
-        return panel;
-    }
+        textoBusqueda = new JTextField(22);
+        add(EstiloUniajc.crearPanelBusqueda("Gestión de Materias", textoBusqueda, this::buscarMaterias),
+                BorderLayout.NORTH);
 
-    private JScrollPane crearTabla() {
-        tabla = new JTable(modelo);
-        tabla.setRowHeight(28);
-        tabla.setOpaque(true);
-        tabla.setFillsViewportHeight(true);
-        tabla.setGridColor(new Color(226, 232, 240));
-        tabla.setFont(new Font("Segoe UI", Font.PLAIN, 13));
-        tabla.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        tabla.getTableHeader().setFont(new Font("Segoe UI", Font.BOLD, 13));
-        tabla.getTableHeader().setOpaque(true);
-        tabla.getTableHeader().setBackground(new Color(226, 232, 240));
-        return new JScrollPane(tabla);
-    }
-
-    private JPanel crearAcciones() {
-        JPanel panel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 8));
-        panel.setBackground(FONDO);
-        JButton nuevo = boton("Nuevo", VERDE);
-        JButton editar = boton("Editar", AZUL);
-        JButton eliminar = boton("Eliminar", ROJO);
-        JButton actualizar = boton("Actualizar", new Color(71, 85, 105));
-        nuevo.addActionListener(event -> abrirNuevo());
-        editar.addActionListener(event -> abrirEdicion());
-        eliminar.addActionListener(event -> eliminarSeleccionada());
-        actualizar.addActionListener(event -> cargar());
-        panel.add(nuevo);
-        panel.add(editar);
-        panel.add(eliminar);
-        panel.add(actualizar);
-        return panel;
-    }
-
-    private JButton boton(String texto, Color color) {
-        JButton boton = new JButton(texto);
-        boton.setBackground(color);
-        boton.setForeground(Color.WHITE);
-        boton.setOpaque(true);
-        boton.setContentAreaFilled(true);
-        boton.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(color.darker()),
-                BorderFactory.createEmptyBorder(6, 10, 6, 10)));
-        boton.setFont(new Font("Segoe UI", Font.BOLD, 13));
-        boton.setFocusPainted(false);
-        boton.setPreferredSize(new Dimension(110, 34));
-        return boton;
-    }
-
-    private void cargar() {
-        try {
-            modelo.setRowCount(0);
-            String filtro = busqueda.getText().trim().toLowerCase();
-            for (Materia materia : controller.obtenerTodas()) {
-                if (filtro.isEmpty() || materia.getNombre().toLowerCase().contains(filtro)) {
-                    modelo.addRow(new Object[]{
-                            materia.getId(), materia.getNombre(), materia.getCreditos()
-                    });
-                }
+        modeloTabla = EstiloUniajc.crearModeloSoloLectura(COLUMNAS);
+        tabla = EstiloUniajc.crearTablaEstilizada(modeloTabla);
+        EstiloUniajc.habilitarDobleClic(tabla, () -> {
+            if (!soloLectura) {
+                mostrarDialogoRegistro(true);
             }
-        } catch (RuntimeException error) {
-            mostrarError(error);
-        }
+        });
+        add(EstiloUniajc.crearContenedorTabla(tabla), BorderLayout.CENTER);
+        add(crearPanelBotones(), BorderLayout.SOUTH);
     }
 
-    private void abrirNuevo() {
-        seleccionada = null;
-        modoEdicion = false;
-        crearDialogo("Registrar materia");
-        nombre.setText("");
-        creditos.setValue(1);
-        dialogo.setVisible(true);
-    }
+    private JPanel crearPanelBotones() {
+        JPanel panel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 6));
+        panel.setBackground(EstiloUniajc.COLOR_SECUNDARIO);
 
-    private void abrirEdicion() {
-        int fila = tabla.getSelectedRow();
-        if (fila < 0) {
-            JOptionPane.showMessageDialog(this, "Seleccione una materia.", "Aviso",
-                    JOptionPane.INFORMATION_MESSAGE);
-            return;
-        }
-        int id = (Integer) modelo.getValueAt(fila, 0);
-        seleccionada = controller.buscarPorId(id).orElse(null);
-        if (seleccionada == null) {
-            mostrarError(new IllegalArgumentException("La materia seleccionada ya no existe."));
-            cargar();
-            return;
-        }
-        modoEdicion = true;
-        crearDialogo("Editar materia");
-        nombre.setText(seleccionada.getNombre());
-        creditos.setValue(seleccionada.getCreditos());
-        dialogo.setVisible(true);
-    }
+        btnRegistrar = EstiloUniajc.crearBoton("Nueva Materia", EstiloUniajc.COLOR_EXITO, 140);
+        btnRegistrar.addActionListener(e -> mostrarDialogoRegistro(false));
 
-    private void crearDialogo(String titulo) {
-        dialogo = new JDialog((java.awt.Frame) javax.swing.SwingUtilities.getWindowAncestor(this),
-                titulo, true);
-        dialogo.setSize(420, 240);
-        dialogo.setLocationRelativeTo(this);
-        dialogo.setResizable(false);
-
-        JPanel panel = new JPanel(new GridBagLayout());
-        panel.setBorder(BorderFactory.createEmptyBorder(18, 18, 18, 18));
-        GridBagConstraints c = new GridBagConstraints();
-        c.insets = new Insets(8, 8, 8, 8);
-        c.fill = GridBagConstraints.HORIZONTAL;
-
-        nombre = new JTextField(24);
-        creditos = new JSpinner(new SpinnerNumberModel(1, 1, 30, 1));
-
-        c.gridx = 0; c.gridy = 0;
-        panel.add(new JLabel("Nombre:"), c);
-        c.gridx = 1; c.weightx = 1;
-        panel.add(nombre, c);
-        c.gridx = 0; c.gridy = 1; c.weightx = 0;
-        panel.add(new JLabel("Creditos:"), c);
-        c.gridx = 1; c.weightx = 1;
-        panel.add(new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0)) {{
-            add(creditos);
-        }}, c);
-
-        JPanel botones = new JPanel(new FlowLayout(FlowLayout.RIGHT));
-        JButton guardar = boton("Guardar", VERDE);
-        JButton cancelar = boton("Cancelar", new Color(100, 116, 139));
-        guardar.addActionListener(event -> guardar());
-        cancelar.addActionListener(event -> dialogo.dispose());
-        botones.add(cancelar);
-        botones.add(guardar);
-
-        dialogo.setLayout(new BorderLayout());
-        dialogo.add(panel, BorderLayout.CENTER);
-        dialogo.add(botones, BorderLayout.SOUTH);
-    }
-
-    private void guardar() {
-        try {
-            int cantidad = (Integer) creditos.getValue();
-            if (modoEdicion) {
-                seleccionada.setNombre(nombre.getText());
-                seleccionada.setCreditos(cantidad);
-                controller.actualizar(seleccionada);
+        btnEditar = EstiloUniajc.crearBoton("Editar", EstiloUniajc.COLOR_PRIMARIO_CLARO, 110);
+        btnEditar.addActionListener(e -> {
+            if (tabla.getSelectedRow() >= 0) {
+                mostrarDialogoRegistro(true);
             } else {
-                controller.registrar(new Materia(0, nombre.getText(), cantidad));
+                EstiloUniajc.mostrarAdvertencia(this, "Seleccione una materia de la tabla.");
             }
-            dialogo.dispose();
-            cargar();
-            JOptionPane.showMessageDialog(this, "Operacion realizada correctamente.",
-                    "Exito", JOptionPane.INFORMATION_MESSAGE);
-        } catch (RuntimeException error) {
-            mostrarError(error);
+        });
+
+        btnEliminar = EstiloUniajc.crearBoton("Eliminar", EstiloUniajc.COLOR_ACENTO, 110);
+        btnEliminar.addActionListener(e -> eliminarMateria());
+
+        JButton btnExportar = EstiloUniajc.crearBoton("Exportar CSV", EstiloUniajc.COLOR_ADVERTENCIA, 125);
+        btnExportar.addActionListener(e -> EstiloUniajc.exportarTablaCsv(this, tabla, "materias_uniajc"));
+
+        JButton btnRefrescar = EstiloUniajc.crearBoton("Actualizar", EstiloUniajc.COLOR_NEUTRO, 115);
+        btnRefrescar.addActionListener(e -> cargarMaterias());
+
+        panel.add(btnRegistrar);
+        panel.add(btnEditar);
+        panel.add(btnEliminar);
+        panel.add(btnExportar);
+        panel.add(btnRefrescar);
+        return panel;
+    }
+
+    public void setSoloLectura(boolean soloLectura) {
+        this.soloLectura = soloLectura;
+        btnRegistrar.setVisible(!soloLectura);
+        btnEditar.setVisible(!soloLectura);
+        btnEliminar.setVisible(!soloLectura);
+    }
+
+    private void cargarInicialSilencioso() {
+        if (EstiloUniajc.hayConexionDisponible()) {
+            try {
+                poblarTabla(controlador.listarMaterias());
+            } catch (Exception ignored) {
+                modeloTabla.setRowCount(0);
+            }
         }
     }
 
-    private void eliminarSeleccionada() {
-        int fila = tabla.getSelectedRow();
-        if (fila < 0) {
-            JOptionPane.showMessageDialog(this, "Seleccione una materia.", "Aviso",
-                    JOptionPane.INFORMATION_MESSAGE);
+    public void cargarMaterias() {
+        try {
+            poblarTabla(controlador.filtrarMaterias(textoBusqueda.getText()));
+        } catch (Exception ex) {
+            EstiloUniajc.mostrarError(this, "Error al cargar materias: " + ex.getMessage());
+        }
+    }
+
+    private void buscarMaterias() {
+        try {
+            poblarTabla(controlador.filtrarMaterias(textoBusqueda.getText()));
+        } catch (Exception ex) {
+            EstiloUniajc.mostrarError(this, "Error al buscar materias: " + ex.getMessage());
+        }
+    }
+
+    private void poblarTabla(List<Materia> materias) {
+        modeloTabla.setRowCount(0);
+        for (Materia m : materias) {
+            modeloTabla.addRow(new Object[]{m.getId(), m.getNombre(), m.getCreditos()});
+        }
+    }
+
+    private void mostrarDialogoRegistro(boolean esEdicion) {
+        modoEdicion = esEdicion;
+        if (esEdicion && tabla.getSelectedRow() >= 0) {
+            int id = (int) modeloTabla.getValueAt(tabla.getSelectedRow(), 0);
+            try {
+                materiaSeleccionada = controlador.buscarMateriaPorId(id).orElse(null);
+                if (materiaSeleccionada == null) {
+                    EstiloUniajc.mostrarError(this, "No se encontró la materia seleccionada.");
+                    return;
+                }
+            } catch (Exception ex) {
+                EstiloUniajc.mostrarError(this, "Error al cargar materia: " + ex.getMessage());
+                return;
+            }
+        } else {
+            materiaSeleccionada = new Materia();
+        }
+
+        dialogoFormulario = EstiloUniajc.crearDialogoModal(this,
+                esEdicion ? "Editar Materia" : "Registrar Materia", 450, 280);
+
+        JPanel panelFormulario = new JPanel(new GridBagLayout());
+        panelFormulario.setBackground(Color.WHITE);
+        panelFormulario.setBorder(BorderFactory.createEmptyBorder(20, 28, 20, 28));
+
+        GridBagConstraints gbc = EstiloUniajc.crearGbcFormulario();
+        gbc.gridwidth = 2;
+        JLabel labelTitulo = new JLabel(esEdicion ? "Actualizar Materia" : "Nueva Materia Académica");
+        labelTitulo.setFont(EstiloUniajc.FUENTE_SUBTITULO);
+        labelTitulo.setForeground(EstiloUniajc.COLOR_PRIMARIO);
+        panelFormulario.add(labelTitulo, gbc);
+
+        gbc.gridwidth = 1;
+        gbc.gridy++;
+
+        campoNombre = new JTextField(20);
+        spinnerCreditos = new JSpinner(new SpinnerNumberModel(
+                3, MateriaService.CREDITOS_MINIMOS, MateriaService.CREDITOS_MAXIMOS, 1));
+
+        EstiloUniajc.agregarFilaFormulario(panelFormulario, gbc, "Nombre:", campoNombre);
+        EstiloUniajc.agregarFilaFormulario(panelFormulario, gbc, "Créditos (1 - 10):", spinnerCreditos);
+
+        if (esEdicion && materiaSeleccionada != null) {
+            campoNombre.setText(materiaSeleccionada.getNombre());
+            int creditos = Math.max(MateriaService.CREDITOS_MINIMOS,
+                    Math.min(MateriaService.CREDITOS_MAXIMOS, materiaSeleccionada.getCreditos()));
+            spinnerCreditos.setValue(creditos);
+        }
+
+        gbc.gridx = 0;
+        gbc.gridwidth = 2;
+        JPanel panelBotones = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 8));
+        panelBotones.setBackground(Color.WHITE);
+
+        JButton btnCancelar = EstiloUniajc.crearBoton("Cancelar", EstiloUniajc.COLOR_NEUTRO, 115);
+        btnCancelar.addActionListener(e -> dialogoFormulario.dispose());
+
+        JButton btnGuardar = EstiloUniajc.crearBoton("Guardar", EstiloUniajc.COLOR_EXITO, 120);
+        btnGuardar.addActionListener(e -> guardarMateria());
+
+        panelBotones.add(btnCancelar);
+        panelBotones.add(btnGuardar);
+        panelFormulario.add(panelBotones, gbc);
+
+        dialogoFormulario.add(panelFormulario);
+        dialogoFormulario.setVisible(true);
+    }
+
+    private void guardarMateria() {
+        try {
+            materiaSeleccionada.setNombre(campoNombre.getText().trim());
+            materiaSeleccionada.setCreditos((Integer) spinnerCreditos.getValue());
+
+            if (modoEdicion) {
+                controlador.actualizarMateria(materiaSeleccionada);
+                EstiloUniajc.mostrarExito(dialogoFormulario, "Materia actualizada exitosamente.");
+            } else {
+                controlador.registrarMateria(materiaSeleccionada);
+                EstiloUniajc.mostrarExito(dialogoFormulario, "Materia registrada exitosamente.");
+            }
+
+            dialogoFormulario.dispose();
+            cargarMaterias();
+        } catch (IllegalArgumentException ex) {
+            EstiloUniajc.mostrarAdvertencia(dialogoFormulario, ex.getMessage());
+        } catch (Exception ex) {
+            EstiloUniajc.mostrarError(dialogoFormulario, "Error al guardar: " + ex.getMessage());
+        }
+    }
+
+    private void eliminarMateria() {
+        if (tabla.getSelectedRow() < 0) {
+            EstiloUniajc.mostrarAdvertencia(this, "Seleccione una materia para eliminar.");
             return;
         }
-        int id = (Integer) modelo.getValueAt(fila, 0);
         int confirmacion = JOptionPane.showConfirmDialog(this,
-                "Desea eliminar la materia seleccionada?", "Confirmar",
-                JOptionPane.YES_NO_OPTION);
+                "¿Está seguro de eliminar la materia seleccionada?", "Confirmar Eliminación", JOptionPane.YES_NO_OPTION);
         if (confirmacion == JOptionPane.YES_OPTION) {
             try {
-                controller.eliminar(id);
-                cargar();
-            } catch (RuntimeException error) {
-                mostrarError(error);
+                int id = (int) modeloTabla.getValueAt(tabla.getSelectedRow(), 0);
+                controlador.eliminarMateria(id);
+                EstiloUniajc.mostrarExito(this, "Materia eliminada correctamente.");
+                cargarMaterias();
+            } catch (Exception ex) {
+                EstiloUniajc.mostrarError(this, "Error al eliminar: " + ex.getMessage());
             }
         }
-    }
-
-    private void mostrarError(RuntimeException error) {
-        JOptionPane.showMessageDialog(this, error.getMessage(),
-                "Error", JOptionPane.ERROR_MESSAGE);
     }
 }
