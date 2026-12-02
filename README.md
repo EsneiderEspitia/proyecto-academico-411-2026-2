@@ -1,64 +1,110 @@
-# PRÁCTICA ACADÉMICA - SISTEMA DE GESTIÓN UNIAJC (MVC + DB)
+# Sistema de Gestión Académica - UNIAJC (PA411)
 
-## Objetivo
-Replicar el ecosistema académico propuesto en el diagrama Mermaid, siguiendo los estándares de arquitectura en capas (Entidad, DAO, Service, Controller, Vista).
+Aplicación de escritorio y consola desarrollada en **Java 17** con **Maven** bajo arquitectura **MVC en capas**, conectada a **Supabase (PostgreSQL)** mediante **JDBC**.
 
-## Diagrama del Ecosistema
+## Arquitectura y Estructura del Proyecto
+
+```text
+proyecto-academico-411-2026-2/
+├── config.properties.example        # Plantilla de conexión JDBC hacia Supabase
+├── pom.xml                          # Dependencias (PostgreSQL JDBC 42.7.13, JUnit 5)
+├── sql/
+│   └── schema.sql                   # Esquema "practica-mvc", tablas, funciones y SP
+└── src/
+    ├── main/java/com/uniajc/
+    │   ├── Main.java                # Punto de entrada dual (Swing o --consola)
+    │   ├── config/                  # Adaptador ConexionPostgresDatabase
+    │   ├── db/                      # Singleton ConexionDatabase (JDBC)
+    │   ├── modelo/                  # Entidades POJO (Usuario, Estudiante, Docente, Materia, Grupo, Inscripcion)
+    │   ├── dao/                     # Acceso a datos JDBC y consultas preparadas
+    │   ├── servicios/               # Validaciones y reglas de negocio
+    │   ├── controlador/             # Orquestación MVC entre Vista y Servicio
+    │   ├── seguridad/               # Hashing SHA-512 y MD5 (SeguridadHash)
+    │   └── vista/                   # Interfaces gráficas Swing y consola Scanner
+    └── test/java/com/uniajc/        # Pruebas unitarias JUnit 5
+```
+
+## Modelo de Datos (`sql/schema.sql` y `com.uniajc.modelo`)
+
 ```mermaid
 classDiagram
+    class Usuario {
+        +int id
+        +String username
+        +String nombreCompleto
+        +String email
+        +String passwordHash
+        +String algoritmo
+        +String rol
+        +boolean activo
+    }
+
     class Estudiante {
-        +int id_estudiante
-        +string nombre
-        +string apellido
-        +string email
+        +int id
+        +String nombre
+        +String apellido
+        +String email
     }
 
     class Docente {
-        +int id_docente
-        +string nombre
-        +string especialidad
+        +int id
+        +String nombre
+        +String especialidad
+        +String email
     }
 
     class Materia {
-        +int id_materia
-        +string nombre_materia
+        +int id
+        +String nombre
         +int creditos
     }
 
     class Grupo {
-        +int id_grupo
-        +int id_materia
-        +int id_docente
-        +string aula
-        +string horario
+        +int id
+        +int idMateria
+        +int idDocente
+        +String aula
+        +String horario
     }
 
-    class Inscripcion_Curso {
-        +int id_inscripcion
-        +int id_estudiante
-        +int id_grupo
-        +float nota_final
-        +string estado
+    class Inscripcion {
+        +int id
+        +int idEstudiante
+        +int idGrupo
+        +Double finalGrade
+        +String status
     }
 
-    Estudiante "1" -- "*" Inscripcion_Curso : se inscribe
-    Grupo "1" -- "*" Inscripcion_Curso : contiene alumnos
+    Estudiante "1" -- "*" Inscripcion : se inscribe
+    Grupo "1" -- "*" Inscripcion : contiene
     Materia "1" -- "*" Grupo : se dicta en
     Docente "1" -- "*" Grupo : imparte
 ```
 
-## Instrucciones para el Estudiante:
-1.  **Crea tu propia rama:** `feature/practica-[TuNombre]`.
-2.  **Entidad:** Crea las clases en el paquete `com.uniajc.modelo` para las entidades restantes.
-3.  **DAO:** Implementa la persistencia en `com.uniajc.modelo` usando JDBC y `ConexionDatabase`.
-4.  **Servicio:** Agrega la lógica de negocio (validaciones de integridad).
-5.  **Vistas:** Implementa interfaces tanto para Scanner como para Swing.
-6.  **Pruebas:** Asegúrate de que tu código pase los tests de validación del docente.
+El script [`sql/schema.sql`](sql/schema.sql) crea el esquema `"practica-mvc"` en Supabase con:
+- **6 tablas relacionales** con llaves primarias (`SERIAL PRIMARY KEY`), llaves foráneas, restricciones `CHECK` y `UNIQUE(id_estudiante, id_grupo)` en `inscripciones`.
+- **Usuario administrador inicial** (`admin` / `admin123` con hash `SHA-512`).
+- **Funciones PL/pgSQL** para combos, autenticación (`fn_autenticar_usuario`) y consultas detalladas (`fn_listar_inscripciones_detalle`).
+- **Procedimiento almacenado** `sp_registrar_calificacion` para validar la nota (`0.0` a `5.0`) y actualizar automáticamente el estado a `APROBADO` o `REPROBADO`.
 
-## Configuración de BD:
-Usa el archivo `config.properties` en la raíz para configurar tu conexión a MySQL, Postgres (Neon) o SQLite local.
+## Configuración de Supabase (JDBC)
 
----
-*Recuerda: El Modelo nunca debe hablar con el usuario (sin System.out). El Controlador orquesta y la Vista interactúa.*
+1. Copia `config.properties.example` como `config.properties` en la raíz del proyecto (este último está ignorado en `.gitignore` para proteger tus credenciales).
+2. Completa `URL`, `USERNAME` y `PASSWORD` con los datos del **Session Pooler de Supabase** (puerto `5432` con `sslmode=require`).
+3. Ejecuta [`sql/schema.sql`](sql/schema.sql) en el SQL Editor de tu proyecto en Supabase.
 
-Creado para una prueba.
+## Compilación, Pruebas y Ejecución
+
+```bash
+# Compilar el proyecto
+mvn clean compile
+
+# Ejecutar la suite de pruebas unitarias
+mvn test
+
+# Iniciar interfaz gráfica Swing (por defecto)
+mvn exec:java -Dexec.mainClass="com.uniajc.Main"
+
+# Iniciar interfaz por consola (Scanner)
+mvn exec:java -Dexec.mainClass="com.uniajc.Main" -Dexec.args="--consola"
+```
